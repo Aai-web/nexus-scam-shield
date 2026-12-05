@@ -348,6 +348,23 @@ class DeviceAssessResponse(BaseModel):
     whatsapp_share_url: str
 
 
+DeviceGuardScanRiskLevel = Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+
+
+class DeviceGuardScanResponse(BaseModel):
+    scan_id: int | None = None
+    app_name: str = ""
+    risk_score: int = Field(ge=0, le=100)
+    risk_level: DeviceGuardScanRiskLevel
+    recommendation: str
+    detected_risks: list[str] = Field(default_factory=list)
+    detected_permissions: list[str] = Field(default_factory=list)
+    apk_inspected: bool = False
+    manifest_found: bool = False
+    source_mode: str = "manual_permissions"
+    agents_fired: list[str] = Field(default_factory=list)
+
+
 # --- Family & Push ---
 
 class FamilyInviteRequest(BaseModel):

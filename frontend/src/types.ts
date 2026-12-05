@@ -185,6 +185,22 @@ export interface DeviceAssessResponse {
   whatsapp_share_url: string;
 }
 
+export type DeviceGuardScanRiskLevel = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+
+export interface DeviceGuardScanResponse {
+  scan_id: number | null;
+  app_name: string;
+  risk_score: number;
+  risk_level: DeviceGuardScanRiskLevel;
+  recommendation: string;
+  detected_risks: string[];
+  detected_permissions: string[];
+  apk_inspected: boolean;
+  manifest_found: boolean;
+  source_mode: string;
+  agents_fired: string[];
+}
+
 export interface UserProfile {
   id: number;
   identifier: string;

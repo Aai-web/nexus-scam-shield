@@ -51,6 +51,7 @@ from app.schemas import (
     DeleteDataResponse,
     DeviceAssessRequest,
     DeviceAssessResponse,
+    DeviceGuardScanResponse,
     EmergencyRecoveryRequest,
     EmergencyRecoveryResponse,
     FamilyAlertOut,
@@ -683,6 +684,73 @@ def assess_device(
         agents_fired=agents_fired,
         whatsapp_share_url=whatsapp_url,
     )
+
+
+MAX_APK_BYTES = 50 * 1024 * 1024
+
+
+@router.post("/device-guard/scan", response_model=DeviceGuardScanResponse, tags=["DeviceGuard"])
+async def scan_device_guard_apk(
+    apk_file: UploadFile | None = File(default=None),
+    app_name: str = Form(default=""),
+    selected_permissions: str = Form(default=""),
+    language: str = Form(default="en"),
+    user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    """Audit an uploaded .apk (AndroidManifest.xml) and/or manually selected permissions for mobile PWAs."""
+    apk_bytes: bytes | None = None
+    apk_filename = ""
+    if apk_file is not None and (apk_file.filename or "").strip():
+        apk_filename = (apk_file.filename or "").strip()
+        if not apk_filename.lower().endswith(".apk"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Only Android .apk files are supported for manifest inspection.",
+            )
+        raw = await apk_file.read()
+        if len(raw) > MAX_APK_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="APK file exceeds maximum allowed size (50 MB).",
+            )
+        if raw:
+            apk_bytes = raw
+
+    try:
+        res = device_guard.scan_apk_and_permissions(
+            apk_bytes=apk_bytes,
+            apk_filename=apk_filename,
+            app_name=app_name,
+            selected_permissions=selected_permissions,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+    if user is not None and (apk_bytes is not None or selected_permissions.strip() or app_name.strip()):
+        verdict = "scam" if res.risk_level in {"HIGH", "CRITICAL"} else ("suspicious" if res.risk_level == "MEDIUM" else "safe")
+        row = ScanHistory(
+            user_id=user.id,
+            scan_kind="device",
+            input_hash=hash_salted(
+                f"apk:{user.id}:{res.app_name}:{res.risk_level}:{','.join(res.detected_permissions)}"
+            ),
+            raw_snippet=sanitize_text(res.app_name, 120) if (user.store_raw_opt_in and res.app_name) else None,
+            verdict=verdict,
+            risk_score=res.risk_score,
+            scam_type="apk_permission_audit" if res.detected_permissions else "device_check",
+            impersonated_brand="none",
+            language=language if language in SUPPORTED_LANGUAGES else "en",
+            agents_fired_json=json.dumps(res.agents_fired),
+            evidence_json=json.dumps(res.detected_risks[:6]),
+            recommendations_json=json.dumps([res.recommendation]),
+        )
+        db.add(row)
+        db.commit()
+        db.refresh(row)
+        res.scan_id = row.id
+
+    return res
 
 
 # --- Family Alerts & Push (Row-Owned + Quotas) ---

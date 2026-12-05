@@ -2,6 +2,8 @@ import type {
   AgentTraceStep,
   BrandRadarPermutation,
   BrandRadarResponse,
+  DeviceGuardScanResponse,
+  DeviceGuardScanRiskLevel,
   LinkFinding,
   SecurityPostureResponse,
   UnifiedScanResult,
@@ -428,5 +430,97 @@ export function buildClientPostureFallback(): SecurityPostureResponse {
       prompt_injections_blocked: 0,
       exif_payloads_stripped: 0,
     },
+  };
+}
+
+export function buildClientDeviceScanFallback(payload: {
+  apk_file?: File | null;
+  app_name?: string;
+  selected_permissions?: string;
+}): DeviceGuardScanResponse {
+  const weights: Record<string, { weight: number; reason: string }> = {
+    BIND_ACCESSIBILITY_SERVICE: {
+      weight: 38,
+      reason: "BIND_ACCESSIBILITY_SERVICE allows reading OTPs/bank screens and silent auto-taps.",
+    },
+    REQUEST_INSTALL_PACKAGES: {
+      weight: 28,
+      reason: "REQUEST_INSTALL_PACKAGES allows installing unverified secondary APK droppers.",
+    },
+    SYSTEM_ALERT_WINDOW: {
+      weight: 24,
+      reason: "SYSTEM_ALERT_WINDOW enables invisible or fake login overlays over banking apps.",
+    },
+    READ_SMS: {
+      weight: 25,
+      reason: "READ_SMS exposes incoming 2FA bank OTPs and financial alerts.",
+    },
+    RECEIVE_SMS: {
+      weight: 20,
+      reason: "RECEIVE_SMS can intercept verification codes before you see them.",
+    },
+    READ_CONTACTS: {
+      weight: 15,
+      reason: "READ_CONTACTS exposes personal contacts for extortion or worm spreading.",
+    },
+    RECORD_AUDIO: {
+      weight: 18,
+      reason: "RECORD_AUDIO permits covert microphone recording or voice harvesting.",
+    },
+  };
+
+  const perms = (payload.selected_permissions || "")
+    .split(/[,\n;]+/)
+    .map((s) => s.trim().toUpperCase())
+    .filter((k) => k in weights);
+
+  const uniquePerms = Array.from(new Set(perms));
+  let score = 0;
+  const risks: string[] = [];
+
+  for (const p of uniquePerms) {
+    score += weights[p].weight;
+    risks.push(`[Edge Shield Fallback] ${weights[p].reason}`);
+  }
+
+  if (
+    uniquePerms.includes("BIND_ACCESSIBILITY_SERVICE") &&
+    (uniquePerms.includes("READ_SMS") ||
+      uniquePerms.includes("RECEIVE_SMS") ||
+      uniquePerms.includes("SYSTEM_ALERT_WINDOW"))
+  ) {
+    score += 15;
+    risks.push("CRITICAL COMBO: Accessibility + SMS/Overlay matches mobile banking trojans.");
+  }
+
+  const label = (payload.app_name || payload.apk_file?.name || "").trim();
+  if (/(uaepass|emirates|salik|police|adcb|enbd|anydesk|teamviewer|verify|kyc|update|mod|apk)/i.test(label)) {
+    score += 18;
+    risks.push(`App identifier '${label}' matches high-risk impersonation or sideload lure keywords.`);
+  }
+  if (payload.apk_file && score === 0) {
+    score = 12;
+    risks.push("Cloud backend waking from cold start (>6s); retry in ~15s for full AndroidManifest.xml ZIP inspection.");
+  }
+
+  score = Math.min(100, score);
+  const riskLevel: DeviceGuardScanRiskLevel =
+    score >= 75 ? "CRITICAL" : score >= 45 ? "HIGH" : score >= 20 ? "MEDIUM" : "LOW";
+
+  return {
+    scan_id: null,
+    app_name: label,
+    risk_score: score,
+    risk_level: riskLevel,
+    recommendation:
+      riskLevel === "CRITICAL" || riskLevel === "HIGH"
+        ? "Avoid installing or granting Accessibility/SMS/Overlay access. Verify strictly via Play Store."
+        : "Keep Google Play Protect enabled; retry in ~15s if an .apk manifest needs deep backend inspection.",
+    detected_risks: risks.length > 0 ? risks : ["No high-risk permissions selected."],
+    detected_permissions: uniquePerms,
+    apk_inspected: false,
+    manifest_found: false,
+    source_mode: "cloud_coldstart_edge_fallback",
+    agents_fired: ["edge_device_guard", "cloud_coldstart_shield"],
   };
 }

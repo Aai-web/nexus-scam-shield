@@ -1,10 +1,85 @@
-"""DeviceGuard Agent: detects mobile/desktop attack patterns, links, browser posture & compromise symptoms."""
+"""DeviceGuard Agent: detects mobile/desktop attack patterns, links, browser posture, APK manifests & permissions."""
 
+import io
 import re
+import zipfile
 
 from app.agents.link_guard import LinkGuardAgent
 from app.i18n import get_reason_text, load_lang_bundle
-from app.schemas import DeviceAssessRequest, DeviceFinding
+from app.schemas import DeviceAssessRequest, DeviceFinding, DeviceGuardScanResponse
+
+
+MAX_MANIFEST_READ_BYTES = 4 * 1024 * 1024
+
+DANGEROUS_ANDROID_PERMISSIONS: dict[str, dict[str, object]] = {
+    "BIND_ACCESSIBILITY_SERVICE": {
+        "weight": 38,
+        "label": "Accessibility Service",
+        "aliases": {"BIND_ACCESSIBILITY_SERVICE", "ACCESSIBILITY_SERVICE", "ACCESSIBILITY"},
+        "reason": "BIND_ACCESSIBILITY_SERVICE allows reading OTPs/bank screens and performing silent auto-taps (banking trojan / RAT vector).",
+    },
+    "REQUEST_INSTALL_PACKAGES": {
+        "weight": 28,
+        "label": "Install Unknown Apps",
+        "aliases": {"REQUEST_INSTALL_PACKAGES", "INSTALL_UNKNOWN_APPS", "INSTALL_PACKAGES"},
+        "reason": "REQUEST_INSTALL_PACKAGES allows silent dropper updates or installing unverified secondary APKs.",
+    },
+    "SYSTEM_ALERT_WINDOW": {
+        "weight": 24,
+        "label": "Screen Overlay",
+        "aliases": {"SYSTEM_ALERT_WINDOW", "SCREEN_OVERLAY", "DRAW_OVER_OTHER_APPS"},
+        "reason": "SYSTEM_ALERT_WINDOW enables invisible or fake login overlays on top of banking and UAE PASS apps.",
+    },
+    "READ_SMS": {
+        "weight": 25,
+        "label": "Read SMS",
+        "aliases": {"READ_SMS", "READ_SMS_MESSAGES"},
+        "reason": "READ_SMS grants background access to incoming 2FA banking OTPs and transaction alerts.",
+    },
+    "RECEIVE_SMS": {
+        "weight": 20,
+        "label": "Receive SMS",
+        "aliases": {"RECEIVE_SMS"},
+        "reason": "RECEIVE_SMS can intercept and suppress verification SMS messages in real time.",
+    },
+    "READ_CONTACTS": {
+        "weight": 15,
+        "label": "Read Contacts",
+        "aliases": {"READ_CONTACTS"},
+        "reason": "READ_CONTACTS exposes personal address books for extortion threats or worm-like WhatsApp/SMS spreading.",
+    },
+    "RECORD_AUDIO": {
+        "weight": 18,
+        "label": "Record Audio",
+        "aliases": {"RECORD_AUDIO"},
+        "reason": "RECORD_AUDIO enables background microphone surveillance or voice-clone audio harvesting.",
+    },
+}
+
+SUSPICIOUS_APP_NAME_RE = re.compile(
+    r"(uae\s?pass|emirates\s?post|salik|dubai\s?police|cbuae|adcb|enbd|etisalat|mohre|icp|"
+    r"anydesk|team\s?viewer|quicksupport|rustdesk|verify|kyc|update|support|modded|crack|vip|reward|loan|apk)",
+    re.IGNORECASE,
+)
+
+
+def _normalize_permission_token(raw: str) -> str:
+    token = raw.strip().upper().replace("-", "_").replace(" ", "_")
+    if token.startswith("ANDROID.PERMISSION."):
+        token = token[len("ANDROID.PERMISSION.") :]
+    if token.startswith("ANDROID_PERMISSION_"):
+        token = token[len("ANDROID_PERMISSION_") :]
+    return token
+
+
+def _decode_manifest_strings(manifest_bytes: bytes) -> str:
+    """Extract readable ASCII/UTF-8/UTF-16LE strings from both plain XML and Android Binary XML (AXML)."""
+    chunks = [
+        manifest_bytes.decode("utf-8", errors="ignore"),
+        manifest_bytes.decode("utf-16-le", errors="ignore"),
+        re.sub(rb"\x00+", b"", manifest_bytes).decode("utf-8", errors="ignore"),
+    ]
+    return "\n".join(chunks)
 
 APK_PATTERN = re.compile(
     r"(\.apk\b|install\s+(this|the|our)\s+app|download\s+(the\s+)?apk|sideload|"
@@ -238,3 +313,156 @@ class DeviceGuardAgent:
             recovery_steps=steps,
         )
         return finding, summary
+
+    def scan_apk_and_permissions(
+        self,
+        *,
+        apk_bytes: bytes | None = None,
+        apk_filename: str = "",
+        app_name: str = "",
+        selected_permissions: str = "",
+    ) -> DeviceGuardScanResponse:
+        """Audit an uploaded .apk AndroidManifest.xml and/or manually selected permissions for mobile PWAs."""
+        clean_app_name = app_name.strip()[:120]
+        effective_label = clean_app_name or apk_filename.strip()[:120]
+
+        apk_permissions: set[str] = set()
+        manual_permissions: set[str] = set()
+        detected_risks: list[str] = []
+        apk_inspected = False
+        manifest_found = False
+        score = 0
+
+        if apk_bytes:
+            apk_inspected = True
+            try:
+                with zipfile.ZipFile(io.BytesIO(apk_bytes), "r") as zf:
+                    manifest_entry = next(
+                        (info for info in zf.infolist() if info.filename.lower() == "androidmanifest.xml"),
+                        None,
+                    )
+                    if manifest_entry is None:
+                        score += 25
+                        detected_risks.append(
+                            "AndroidManifest.xml is missing inside the .apk archive — non-standard or tampered Android package."
+                        )
+                    else:
+                        manifest_found = True
+                        with zf.open(manifest_entry, "r") as mf:
+                            manifest_raw = mf.read(MAX_MANIFEST_READ_BYTES)
+                        manifest_text = _decode_manifest_strings(manifest_raw)
+                        manifest_upper = manifest_text.upper()
+                        for perm_key in DANGEROUS_ANDROID_PERMISSIONS:
+                            if perm_key in manifest_upper:
+                                apk_permissions.add(perm_key)
+            except zipfile.BadZipFile as exc:
+                raise ValueError("Invalid .apk archive: file is not a valid Android APK/ZIP package.") from exc
+
+        if selected_permissions.strip():
+            for raw_item in re.split(r"[,;\n]+", selected_permissions):
+                norm = _normalize_permission_token(raw_item)
+                if not norm:
+                    continue
+                for perm_key, meta in DANGEROUS_ANDROID_PERMISSIONS.items():
+                    aliases = meta["aliases"]
+                    if isinstance(aliases, set) and norm in aliases:
+                        manual_permissions.add(perm_key)
+                        break
+
+        all_permissions = [
+            perm_key
+            for perm_key in DANGEROUS_ANDROID_PERMISSIONS
+            if perm_key in apk_permissions or perm_key in manual_permissions
+        ]
+
+        for perm_key in all_permissions:
+            meta = DANGEROUS_ANDROID_PERMISSIONS[perm_key]
+            score += int(meta["weight"])  # type: ignore[arg-type]
+            source_tag = (
+                "APK AndroidManifest.xml + Manual"
+                if perm_key in apk_permissions and perm_key in manual_permissions
+                else ("APK AndroidManifest.xml" if perm_key in apk_permissions else "Manual Selection")
+            )
+            detected_risks.append(f"[{source_tag}] {meta['reason']}")
+
+        # Toxic permission combinations common in UAE banking trojans & screen-overlay RATs
+        perm_set = set(all_permissions)
+        if "BIND_ACCESSIBILITY_SERVICE" in perm_set and (
+            "READ_SMS" in perm_set or "RECEIVE_SMS" in perm_set or "SYSTEM_ALERT_WINDOW" in perm_set
+        ):
+            score += 15
+            detected_risks.append(
+                "CRITICAL COMBO: Accessibility Service paired with SMS/Screen Overlay matches banking trojan & silent OTP-hijack malware."
+            )
+        if "REQUEST_INSTALL_PACKAGES" in perm_set and "BIND_ACCESSIBILITY_SERVICE" in perm_set:
+            score += 12
+            detected_risks.append(
+                "HIGH-RISK COMBO: Unknown App Installation paired with Accessibility Service enables self-propagating dropper behavior."
+            )
+
+        # App name / APK filename impersonation & sideload lure check
+        if effective_label:
+            text_finding = self.analyze_text(effective_label, "en")
+            if text_finding.detected_patterns or SUSPICIOUS_APP_NAME_RE.search(effective_label):
+                score += 18
+                detected_risks.append(
+                    f"App identifier '{effective_label}' matches high-risk impersonation, remote-support, or sideload lure keywords."
+                )
+
+        if apk_inspected and manifest_found and not all_permissions and score == 0:
+            score = 8
+            detected_risks.append(
+                "No dangerous Android permissions found in AndroidManifest.xml. Still verify Google Play Protect before installing sideloaded APKs."
+            )
+        elif not apk_inspected and not all_permissions and not clean_app_name:
+            detected_risks.append(
+                "No .apk uploaded or high-risk permissions selected. Tick permissions or upload a sideloaded .apk to audit 3rd-party app risk on mobile/PWA."
+            )
+
+        score = min(100, score)
+        if score >= 75:
+            risk_level = "CRITICAL"
+            recommendation = (
+                "DO NOT INSTALL OR OPEN THIS APP. Immediately delete the .apk file, disable 'Install unknown apps', "
+                "revoke Accessibility permissions in Android Settings, and run Google Play Protect."
+            )
+        elif score >= 45:
+            risk_level = "HIGH"
+            recommendation = (
+                "High spyware / banking-fraud risk. Avoid granting Accessibility, SMS, or Screen Overlay access and verify the publisher strictly via the official Google Play / App Store listing."
+            )
+        elif score >= 20:
+            risk_level = "MEDIUM"
+            recommendation = (
+                "Elevated permission footprint detected. Grant sensitive permissions only if strictly required and avoid sideloading financial or government apps from WhatsApp/Telegram links."
+            )
+        else:
+            risk_level = "LOW"
+            recommendation = (
+                "Low immediate permission risk detected. Keep Google Play Protect enabled and only install apps from official app stores."
+            )
+
+        source_mode = (
+            "apk_and_permissions"
+            if apk_inspected and manual_permissions
+            else ("apk_manifest" if apk_inspected else ("manual_permissions" if manual_permissions else "pwa_baseline"))
+        )
+        agents_fired = ["DeviceGuard"]
+        if apk_inspected:
+            agents_fired.append("APKManifestInspector")
+        if manual_permissions:
+            agents_fired.append("PermissionRiskEngine")
+
+        return DeviceGuardScanResponse(
+            scan_id=None,
+            app_name=effective_label,
+            risk_score=score,
+            risk_level=risk_level,
+            recommendation=recommendation,
+            detected_risks=detected_risks,
+            detected_permissions=all_permissions,
+            apk_inspected=apk_inspected,
+            manifest_found=manifest_found,
+            source_mode=source_mode,
+            agents_fired=agents_fired,
+        )

@@ -2,20 +2,30 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
+  FileArchive,
   FolderSearch,
   GlobeLock,
   Info,
+  PackageSearch,
   RefreshCw,
   RotateCcw,
   Shield,
   ShieldAlert,
   ShieldCheck,
   Smartphone,
+  Upload,
   Wifi,
+  X,
 } from "lucide-react";
 import { api } from "../api";
 import type { LangCode, TranslationBundle } from "../i18n";
-import type { CloneShieldStatus, DeviceAssessResponse, SecurityPostureResponse, SurfaceTrackResponse } from "../types";
+import type {
+  CloneShieldStatus,
+  DeviceAssessResponse,
+  DeviceGuardScanResponse,
+  SecurityPostureResponse,
+  SurfaceTrackResponse,
+} from "../types";
 import { HowItWorksStrip } from "./HowItWorksStrip";
 
 interface DeviceScreenProps {
@@ -63,6 +73,16 @@ const SYMPTOM_OPTIONS: { key: keyof SymptomFlags; label: string; points: string 
   { key: "remote_access_requested", label: "Asked to install AnyDesk / TeamViewer / screen share", points: "+35" },
   { key: "phone_slow_or_hot", label: "Phone battery draining, hot, or acting slow", points: "+15" },
   { key: "unknown_logins_or_transactions", label: "Seeing unknown logins or bank transactions", points: "+45" },
+];
+
+const APP_PERMISSION_OPTIONS: { key: string; label: string; points: string }[] = [
+  { key: "BIND_ACCESSIBILITY_SERVICE", label: "Accessibility Service (Auto-Tap / Screen Read)", points: "+38" },
+  { key: "REQUEST_INSTALL_PACKAGES", label: "Install Unknown Apps (Sideload Dropper)", points: "+28" },
+  { key: "READ_SMS", label: "Read SMS (2FA & Bank OTP Access)", points: "+25" },
+  { key: "SYSTEM_ALERT_WINDOW", label: "Screen Overlay (Fake Login Windows)", points: "+24" },
+  { key: "RECEIVE_SMS", label: "Receive SMS (Live OTP Intercept)", points: "+20" },
+  { key: "RECORD_AUDIO", label: "Record Audio (Mic Surveillance)", points: "+18" },
+  { key: "READ_CONTACTS", label: "Read Contacts (Address Book Harvesting)", points: "+15" },
 ];
 
 function detectPlatformLabel(): string {
@@ -128,6 +148,14 @@ export function DeviceScreen({ t, lang, token, initialMessage = "" }: DeviceScre
   const [cloneStatus, setCloneStatus] = useState<CloneShieldStatus | null>(null);
   const [postureInfo, setPostureInfo] = useState<SecurityPostureResponse | null>(null);
   const [tracking, setTracking] = useState(false);
+
+  // Mobile/PWA .apk & 3rd-party App Permission Auditor state
+  const [apkFile, setApkFile] = useState<File | null>(null);
+  const [apkAppName, setApkAppName] = useState("");
+  const [selectedPerms, setSelectedPerms] = useState<string[]>([]);
+  const [apkScanLoading, setApkScanLoading] = useState(false);
+  const [apkScanResult, setApkScanResult] = useState<DeviceGuardScanResponse | null>(null);
+  const apkInputRef = useRef<HTMLInputElement | null>(null);
 
   const hasMountedRef = useRef(false);
 
@@ -195,10 +223,44 @@ export function DeviceScreen({ t, lang, token, initialMessage = "" }: DeviceScre
     setSymptoms((prev) => ({ ...prev, [key]: !prev[key] }));
   }
 
+  function toggleAppPermission(permKey: string) {
+    setSelectedPerms((prev) =>
+      prev.includes(permKey) ? prev.filter((item) => item !== permKey) : [...prev, permKey]
+    );
+  }
+
+  async function runApkAndPermissionScan() {
+    setApkScanLoading(true);
+    setError(null);
+    try {
+      const res = await api.scanDeviceGuard(
+        {
+          apk_file: apkFile,
+          app_name: apkAppName.trim(),
+          selected_permissions: selectedPerms.join(","),
+          language: lang,
+        },
+        token
+      );
+      setApkScanResult(res);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "APK / permission audit failed");
+    } finally {
+      setApkScanLoading(false);
+    }
+  }
+
   function resetInputs() {
     setSymptoms(DEFAULT_SYMPTOMS);
     setMessageText("");
     setSurfaceResult(null);
+    setApkFile(null);
+    setApkAppName("");
+    setSelectedPerms([]);
+    setApkScanResult(null);
+    if (apkInputRef.current) {
+      apkInputRef.current.value = "";
+    }
   }
 
   async function handleTrackSurface(e: React.FormEvent) {
@@ -222,6 +284,7 @@ export function DeviceScreen({ t, lang, token, initialMessage = "" }: DeviceScre
   }
 
   const activeSymptomCount = Object.values(symptoms).filter(Boolean).length;
+  const hasApkOrPermInputs = Boolean(apkFile || apkAppName.trim() || selectedPerms.length > 0);
 
   return (
     <section className="space-y-6" aria-label={t.device.title}>
@@ -236,7 +299,7 @@ export function DeviceScreen({ t, lang, token, initialMessage = "" }: DeviceScre
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {(activeSymptomCount > 0 || messageText.trim() || surfaceResult) && (
+          {(activeSymptomCount > 0 || messageText.trim() || surfaceResult || hasApkOrPermInputs || apkScanResult) && (
             <button
               type="button"
               onClick={resetInputs}
@@ -248,12 +311,17 @@ export function DeviceScreen({ t, lang, token, initialMessage = "" }: DeviceScre
           )}
           <button
             type="button"
-            onClick={() => runAutomaticAssessment(messageText, symptoms, surfaceResult?.risk_score ?? 0, true)}
-            disabled={loading}
+            onClick={() => {
+              runAutomaticAssessment(messageText, symptoms, surfaceResult?.risk_score ?? 0, true);
+              if (hasApkOrPermInputs) {
+                runApkAndPermissionScan();
+              }
+            }}
+            disabled={loading || apkScanLoading}
             className="px-5 py-3 rounded-2xl bg-[#EAB308] hover:bg-[#CA8A04] text-[#0F0C0A] font-extrabold flex items-center gap-2 shadow cursor-pointer disabled:opacity-60"
           >
-            <RefreshCw className={`w-5 h-5 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
-            {loading ? t.device.autoScanning : t.device.autoScanBtn}
+            <RefreshCw className={`w-5 h-5 ${loading || apkScanLoading ? "animate-spin" : ""}`} aria-hidden="true" />
+            {loading || apkScanLoading ? t.device.autoScanning : t.device.autoScanBtn}
           </button>
           {result && (
             <span className="px-3 py-1 rounded-full bg-[#EAB308]/15 border border-[#EAB308]/35 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold inline-flex items-center gap-1.5">
@@ -360,6 +428,129 @@ export function DeviceScreen({ t, lang, token, initialMessage = "" }: DeviceScre
             </div>
           </div>
 
+          {/* Mobile/PWA .apk & 3rd-Party App Permission Auditor */}
+          <div className="rounded-3xl bg-white dark:bg-[#1A1512] border border-[#EAB308]/35 p-5 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-[#EAB308]/15 text-[#CA8A04] dark:text-[#FACC15]">
+                  <PackageSearch className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="text-base font-extrabold text-slate-900 dark:text-[#FAF7F2]">
+                    Mobile &amp; PWA App / .APK Permission Auditor
+                  </h2>
+                  <p className="text-[11px] text-slate-500 dark:text-[#D6CFC7]">
+                    Inspects sideloaded .apk AndroidManifest.xml or 3rd-party app permissions when mobile browsers restrict native app lists.
+                  </p>
+                </div>
+              </div>
+              <span className="text-xs font-bold text-[#CA8A04] dark:text-[#FACC15]">
+                {selectedPerms.length} perms selected
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="apk-upload-input" className="block text-xs font-extrabold uppercase tracking-wide mb-1.5 text-slate-700 dark:text-[#D6CFC7]">
+                  Upload Sideloaded .APK (Optional)
+                </label>
+                <label
+                  htmlFor="apk-upload-input"
+                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-[#241D18] border border-dashed border-[#EAB308]/45 hover:border-[#EAB308] cursor-pointer text-xs font-semibold"
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    {apkFile ? (
+                      <FileArchive className="w-4 h-4 text-[#EAB308] shrink-0" aria-hidden="true" />
+                    ) : (
+                      <Upload className="w-4 h-4 text-[#EAB308] shrink-0" aria-hidden="true" />
+                    )}
+                    <span className="truncate">{apkFile ? apkFile.name : "Choose .apk file"}</span>
+                  </span>
+                  {apkFile && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setApkFile(null);
+                        if (apkInputRef.current) apkInputRef.current.value = "";
+                      }}
+                      aria-label="Clear APK file"
+                      className="p-0.5 rounded hover:bg-black/15 dark:hover:bg-white/15"
+                    >
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </label>
+                <input
+                  ref={apkInputRef}
+                  id="apk-upload-input"
+                  type="file"
+                  accept=".apk"
+                  onChange={(e) => setApkFile(e.target.files?.[0] ?? null)}
+                  className="sr-only"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="apk-app-name" className="block text-xs font-extrabold uppercase tracking-wide mb-1.5 text-slate-700 dark:text-[#D6CFC7]">
+                  3rd-Party App Name (Optional)
+                </label>
+                <input
+                  id="apk-app-name"
+                  type="text"
+                  value={apkAppName}
+                  onChange={(e) => setApkAppName(e.target.value)}
+                  placeholder="e.g. EmiratesPost_Update or QuickSupport"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-[#241D18] border border-slate-300 dark:border-[#EAB308]/22 focus:border-[#EAB308] outline-none text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-extrabold uppercase tracking-wide text-slate-700 dark:text-[#D6CFC7]">
+                Permissions Requested by App (Manual Audit)
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {APP_PERMISSION_OPTIONS.map((perm) => {
+                  const checked = selectedPerms.includes(perm.key);
+                  return (
+                    <label
+                      key={perm.key}
+                      className={`flex items-center justify-between gap-2 p-2.5 rounded-xl border cursor-pointer transition text-xs font-semibold ${
+                        checked
+                          ? "bg-[#EAB308]/15 border-[#EAB308]/60 text-slate-900 dark:text-[#FDE68A]"
+                          : "bg-slate-100 dark:bg-[#241D18] border-transparent hover:border-[#EAB308]/30"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleAppPermission(perm.key)}
+                          className="rounded border-slate-400 text-[#EAB308] focus:ring-[#EAB308]"
+                        />
+                        <span className="truncate">{perm.label}</span>
+                      </span>
+                      <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 shrink-0">
+                        {perm.points}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={runApkAndPermissionScan}
+              disabled={apkScanLoading}
+              className="w-full py-3 px-5 rounded-2xl bg-[#EAB308] hover:bg-[#CA8A04] text-[#0F0C0A] font-extrabold text-sm flex items-center justify-center gap-2 shadow cursor-pointer disabled:opacity-60"
+            >
+              <PackageSearch className={`w-4 h-4 ${apkScanLoading ? "animate-pulse" : ""}`} aria-hidden="true" />
+              {apkScanLoading ? "Inspecting APK & Permissions..." : "Scan App / .APK & Permissions"}
+            </button>
+          </div>
+
           {/* Interactive Symptom Signals */}
           <div className="rounded-3xl bg-white dark:bg-[#1A1512] border border-slate-200 dark:border-[#EAB308]/22 p-5 shadow-sm space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -415,6 +606,94 @@ export function DeviceScreen({ t, lang, token, initialMessage = "" }: DeviceScre
         </div>
 
         <div className="space-y-5">
+          {apkScanResult && (
+            <div
+              className={`rounded-3xl border-2 p-6 space-y-4 shadow-lg ${
+                apkScanResult.risk_level === "CRITICAL" || apkScanResult.risk_level === "HIGH"
+                  ? "bg-red-600 text-[#FAF7F2] border-red-800"
+                  : apkScanResult.risk_level === "MEDIUM"
+                    ? "bg-amber-500 text-slate-950 border-amber-700"
+                    : "bg-emerald-600 text-[#FAF7F2] border-emerald-800"
+              }`}
+              role="status"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  {apkScanResult.risk_level === "CRITICAL" || apkScanResult.risk_level === "HIGH" ? (
+                    <ShieldAlert className="w-9 h-9 shrink-0" aria-hidden="true" />
+                  ) : apkScanResult.risk_level === "MEDIUM" ? (
+                    <AlertTriangle className="w-9 h-9 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ShieldCheck className="w-9 h-9 shrink-0" aria-hidden="true" />
+                  )}
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-black/25 text-xs font-black tracking-wider">
+                        {apkScanResult.risk_level} RISK
+                      </span>
+                      {apkScanResult.app_name && (
+                        <span className="text-xs font-mono opacity-90 truncate max-w-[200px]">
+                          {apkScanResult.app_name}
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="text-lg sm:text-xl font-black mt-1">
+                      App &amp; .APK Permission Verdict
+                    </h2>
+                  </div>
+                </div>
+                <span className="px-3.5 py-2 rounded-2xl bg-black/20 font-mono font-black text-lg shrink-0">
+                  {apkScanResult.risk_score}/100
+                </span>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="h-2.5 w-full rounded-full bg-black/25 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-white/90 transition-all duration-300"
+                    style={{ width: `${Math.min(100, Math.max(4, apkScanResult.risk_score))}%` }}
+                  />
+                </div>
+                <div className="flex justify-between text-[11px] font-bold opacity-85">
+                  <span>0 LOW</span>
+                  <span>20 MEDIUM</span>
+                  <span>45 HIGH</span>
+                  <span>75+ CRITICAL</span>
+                </div>
+              </div>
+
+              <div className="bg-black/15 rounded-2xl p-4 space-y-1">
+                <p className="text-xs font-black uppercase tracking-wider opacity-90">Recommendation</p>
+                <p className="text-sm font-bold">{apkScanResult.recommendation}</p>
+              </div>
+
+              {apkScanResult.detected_permissions.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {apkScanResult.detected_permissions.map((perm) => (
+                    <span
+                      key={perm}
+                      className="px-2.5 py-1 rounded-full bg-black/25 font-mono text-[11px] font-bold"
+                    >
+                      {perm}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="bg-black/15 rounded-2xl p-4 space-y-2">
+                <p className="text-xs font-black uppercase tracking-wider opacity-90">Detected Risks</p>
+                <ul className="space-y-1.5 text-sm font-semibold">
+                  {apkScanResult.detected_risks.map((riskItem, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span>•</span>
+                      <span>{riskItem}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+
           {result && (
             <div
               className={`rounded-3xl border-2 p-6 space-y-4 shadow-lg ${

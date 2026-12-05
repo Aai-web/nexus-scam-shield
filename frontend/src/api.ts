@@ -6,6 +6,7 @@ import type {
   CorporateVerifyResponse,
   DeepfakeScanResult,
   DeviceAssessResponse,
+  DeviceGuardScanResponse,
   EmergencyRecoveryResponse,
   FamilyAlert,
   FamilyMember,
@@ -26,6 +27,7 @@ import type {
 } from "./types";
 import {
   buildClientBrandRadarFallback,
+  buildClientDeviceScanFallback,
   buildClientImageFallback,
   buildClientPostureFallback,
   buildClientScanFallback,
@@ -243,6 +245,29 @@ export const api = {
       },
       token
     ),
+  scanDeviceGuard: (
+    payload: {
+      apk_file?: File | null;
+      app_name?: string;
+      selected_permissions?: string;
+      language?: string;
+    },
+    token?: string | null
+  ) => {
+    const fd = new FormData();
+    if (payload.apk_file) {
+      fd.append("apk_file", payload.apk_file);
+    }
+    fd.append("app_name", payload.app_name || "");
+    fd.append("selected_permissions", payload.selected_permissions || "");
+    fd.append("language", payload.language || "en");
+    return requestWithColdStartFallback<DeviceGuardScanResponse>(
+      "/api/device-guard/scan",
+      { method: "POST", body: fd },
+      token,
+      () => buildClientDeviceScanFallback(payload)
+    );
+  },
   listFamily: (token: string) => request<FamilyMember[]>("/api/family/members", {}, token),
   inviteFamily: (
     token: string,
