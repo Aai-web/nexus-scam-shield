@@ -7,9 +7,17 @@ import re
 import time
 from typing import Any
 
-import cv2
+try:
+    import cv2  # type: ignore[import-not-found]
+except ImportError:  # pragma: no cover - optional in stripped environments
+    cv2 = None  # type: ignore[assignment]
+
 import httpx
-import numpy as np
+
+try:
+    import numpy as np  # type: ignore[import-not-found]
+except ImportError:  # pragma: no cover - optional in stripped environments
+    np = None  # type: ignore[assignment]
 
 from app.config import get_settings
 from app.schemas import AgentTraceStep
@@ -79,7 +87,7 @@ def analyze_video_call_clip(
     lip_sync_drift_ms = 24
     rppg_coherence = 0.84
 
-    if video_bytes and len(video_bytes) > 64:
+    if video_bytes and len(video_bytes) > 64 and cv2 is not None and np is not None:
         # Persist briefly inside memory/temp file for OpenCV VideoCapture when possible
         import tempfile
 
