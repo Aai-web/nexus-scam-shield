@@ -1,0 +1,28 @@
+{
+  "title": "UAE First-15-Minute Emergency Fraud Recovery Checklist (Offline Vault)",
+  "updated": "2026-12-05",
+  "emergency_contacts": [
+    { "authority": "Dubai Police eCrime", "channel": "https://www.ecrime.ae / 901" },
+    { "authority": "Dubai Police Al Ameen", "channel": "800-4888 / +971 50 856 6657" },
+    { "authority": "Abu Dhabi Police Aman", "channel": "800-2626" },
+    { "authority": "UAE TDRA Scam Reporting", "channel": "800-12" }
+  ],
+  "checklist": [
+    {
+      "sla": "0-2 Min",
+      "action": "Freeze compromised cards & disable digital banking immediately inside your bank app or 600/800 helpline."
+    },
+    {
+      "sla": "2-5 Min",
+      "action": "Request an urgent UAEFTS / SWIFT recall reference and flag the beneficiary IBAN as fraud."
+    },
+    {
+      "sla": "5-10 Min",
+      "action": "If AnyDesk/TeamViewer or an .APK was installed, enable Airplane Mode and uninstall the remote tool."
+    },
+    {
+      "sla": "10-15 Min",
+      "action": "Preserve screenshots, SHA-256 Nexus Forensic Dossier, and file official eCrime / Central Bank dispute."
+    }
+  ]
+}

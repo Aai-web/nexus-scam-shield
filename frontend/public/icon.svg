@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="obsidianGlow" cx="50%" cy="35%" r="68%">
+      <stop offset="0%" stop-color="#241D18"/>
+      <stop offset="65%" stop-color="#1A1512"/>
+      <stop offset="100%" stop-color="#0F0C0A"/>
+    </radialGradient>
+    <linearGradient id="sovereignGold" x1="20%" y1="10%" x2="80%" y2="90%">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="45%" stop-color="#EAB308"/>
+      <stop offset="100%" stop-color="#CA8A04"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#obsidianGlow)"/>
+  <rect x="16" y="16" width="480" height="480" rx="98" stroke="#EAB308" stroke-opacity="0.35" stroke-width="6"/>
+  <path d="M256 78L408 138V250C408 352 341 426 256 452C171 426 104 352 104 250V138L256 78Z" fill="url(#sovereignGold)" stroke="#FDE68A" stroke-width="10"/>
+  <path d="M256 122L368 167V248C368 327 318 386 256 408C194 386 144 327 144 248V167L256 122Z" fill="#0F0C0A"/>
+  <path d="M202 258L240 296L318 214" stroke="#FACC15" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

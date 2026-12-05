@@ -1,0 +1,34 @@
+{
+  "summaries": {
+    "scam": "Mataas na Panganib — Mukhang scam ito. HUWAG mag-click ng link, magbigay ng OTP, o magpadala ng pera.",
+    "suspicious": "Mag-ingat — May kahina-hinalang senyales. I-verify direkta sa opisyal na UAE app o opisina.",
+    "safe": "Mukhang Ligtas — Walang nakitang scam pattern, pero manatiling alerto."
+  },
+  "reasons": {
+    "urgency_fear": "Gumagamit ng pananakot o madaliang deadline upang pilitin kang kumilos agad.",
+    "otp_request": "Humihingi ng OTP, PIN, CVV, o card password.",
+    "prize_lottery": "Nangangako ng premyo, raffle win, o libreng pera.",
+    "parcel_customs": "Nagsasabing may parcel na na-hold at humihingi ng customs fee sa link.",
+    "uae_impersonation": "Binabanggit ang UAE brand o ahensya ({brand}) na may kahina-hinalang hiling o link.",
+    "shortened_or_suspicious_link": "May pinaikling o hindi opisyal na link ({domain}).",
+    "money_transfer": "Humihingi ng agarang bayad, crypto deposit, o gift card.",
+    "apk_install": "Nagpapadownload ng .apk file o app sa labas ng Google Play.",
+    "remote_access": "Nagpapainstall o humihingi ng code para sa AnyDesk o TeamViewer.",
+    "genuine_otp_safe": "Normal na OTP message na nagbabawal i-share ang code at walang link.",
+    "no_threats_detected": "Walang nakitang scam o mapanganib na link."
+  },
+  "advice": {
+    "scam_general": [
+      "Huwag i-click ang link at huwag mag-reply.",
+      "Huwag ibigay ang OTP, Emirates ID, o detalye ng bank card.",
+      "I-block ang sender at mag-report sa ecrime.ae o tumawag sa 901."
+    ],
+    "safe": [
+      "Mukhang ligtas ito, ngunit huwag kailanman basahin ang OTP sa telepono."
+    ]
+  },
+  "device_recovery": {
+    "browser_limitation": "Tapat na paalala: Hindi kayang i-scan ng web browser ang apps o settings ng iyong telepono. Sagutin ang checklist sa ibaba; ang Phase 2 Android app ay may totoong device scan."
+  },
+  "whatsapp_alert_template": "NEXUS SCAM SHIELD ALERT: Mag-ingat ({verdict} - {scam_type}, risk {risk_score}/100). Huwag mag-click ng unknown links o mag-share ng OTP. Mag-report sa ecrime.ae / 901."
+}

@@ -1,0 +1,56 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: nexus
+      POSTGRES_PASSWORD: nexus_dev_password
+      POSTGRES_DB: nexus_scam_shield
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus -d nexus_scam_shield"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+    env_file:
+      - .env.example
+    environment:
+      DATABASE_URL: sqlite:///./nexus.db
+      CLONE_BACKEND_URL: http://backend_clone:8001
+      CORS_ORIGINS: http://localhost:5173,http://localhost:4173,http://localhost:3000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    depends_on:
+      - backend_clone
+
+  # Phase 2 Isolated Clone / Honeypot Sandbox (NO access to main DB or API secrets)
+  backend_clone:
+    build:
+      context: ./backend_clone
+    environment:
+      CLONE_DATABASE_URL: sqlite:///./clone_honeypot.db
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./backend_clone:/app
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:8000
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

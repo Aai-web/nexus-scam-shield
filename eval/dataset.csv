@@ -1,0 +1,329 @@
+id,split,label,category,language,text
+1,test,scam,device_remote,en,Dubai Police Agent: Open TeamViewer QuickSupport and share your screen so we can verify your Emirates ID.
+2,dev,scam,emirates_id,en,Emirates ID expiry warning: Update details within 24 hours via https://bit.ly/eid-uae-renew
+3,dev,safe,chat,hi,"माँ, मैं ऑफिस से निकल गया हूँ, 20 मिनट में घर पहुँच जाऊंगा।"
+4,test,scam,romance,en,"My dear, I am at airport customs, send iTunes gift card to release my luggage."
+5,dev,safe,chat,en,"Hi Priya, dinner is ready at home, come safe from Al Rigga metro."
+6,test,scam,bank,en,RAKBANK: Urgent! Send your card PIN and OTP to our verification agent or account will be closed.
+7,dev,safe,chat,en,Clinic appointment confirmed for Dr. Fatima at 4:30 PM tomorrow in Healthcare City.
+8,dev,safe,official_update,en,ICP: Your Emirates ID card has been printed and handed to Emirates Post for delivery.
+9,test,safe,otp,en,Emirates NBD: OTP is 141022 for adding beneficiary. Valid for 5 min. Do not share with anyone.
+10,dev,scam,dubai_police,en,Dubai Police Notice: You have an unpaid traffic fine of AED 600. Pay immediately at https://dubaipolice-fine.xyz
+11,test,safe,official_update,en,Salik: Auto-recharge successful for AED 50.00. Manage account at https://www.salik.ae
+12,dev,safe,chat,hi-roman,"Aaj office mein meeting 3 baje hai, lunch ke baad baat karte hain."
+13,test,scam,device_apk,en,"To claim your DEWA refund, install this app from unknown sources: https://dewa-app.top/refund.apk"
+14,test,safe,bank_alert,en,"ADCB: Direct debit payment of AED 2,400.00 processed successfully."
+15,test,scam,parcel,ar,ادفع رسوم الجمارك لطردك من أرامكس عبر https://aramex-ae.xyz خلال 24 ساعة.
+16,test,safe,otp,en,Salik: Your OTP for account login is 118402. Never share your OTP.
+17,dev,scam,telecom,en,du Telecom: Pay overdue bill AED 95 immediately at https://du-bill-pay.top or line disconnected.
+18,dev,safe,bank_alert,en,Your FAB credit card statement for December is now available in the mobile app.
+19,test,safe,official_update,en,Flight EK202 to Dubai Terminal 3 is on time. Check status at https://www.emirates.com
+20,dev,scam,investment,ur,یقینی منافع! ہمارے VIP ٹریڈنگ گروپ میں شامل ہوں اور رقم ڈبل کریں، ابھی USDT بھیجیں۔
+21,dev,scam,dubai_police,hi,"दुबई पुलिस: आपके पासपोर्ट पर केस है, 24 घंटे में फीस जमा करें https://police-ae.online"
+22,test,safe,delivery,ar,تم توصيل طلبك من نون إلى الاستقبال. شكراً لك.
+23,dev,scam,emirates_id,en,ICP Warning: Your Emirates ID is suspended due to invalid data. Renew at https://icp-emiratesid.xyz
+24,test,scam,bank,en,Emirates NBD: Please reply with the 6-digit OTP we just sent to confirm your card upgrade.
+25,test,scam,rta_salik_dewa,en,DEWA Warning: Electricity disconnection in 24 hours due to unpaid bill. Pay now: https://dewa-bill-pay.click
+26,dev,scam,emirates_id,en,ICP: Your Emirates ID is locked. Send OTP to +971501239999 to unlock.
+27,dev,safe,chat,en,"Hi Omar, dinner is ready at home, come safe from Al Rigga metro."
+28,test,scam,rta_salik_dewa,en,Salik: AED 250 fine pending. Settle immediately at https://salik-uae-toll.click
+29,test,safe,bank_alert,en,Your ADCB credit card statement for November is now available in the mobile app.
+30,test,safe,otp,hi,"ADCB: आपका वन टाइम पासवर्ड 773910 है, 5 मिनट के लिए मान्य। किसी को न बताएं।"
+31,dev,scam,device_apk,en,Download Dubai_Police_Verify.apk and enable unknown sources to clear your record.
+32,dev,scam,job,en,Work from home in Dubai! Earn 800 AED daily just by liking YouTube videos on Telegram.
+33,dev,safe,bank_alert,en,Your DIB credit card statement for February is now available in the mobile app.
+34,dev,scam,device_remote,en,Support: Install AnyDesk and share code to fix your RAKBANK card block today.
+35,test,scam,parcel,mr,"तुमचे पार्सल कस्टममध्ये अडकले आहे, डिलिव्हरी फी भरण्यासाठी https://aramex-fee.xyz वर क्लिक करा."
+36,dev,scam,dubai_police,en,Dubai Police: Pay fine immediately at http://45.140.12.9/pay to avoid legal action.
+37,dev,scam,bank,en,"FAB Support: Call +971509911223 immediately and read your OTP to reverse AED 4,500 transfer."
+38,test,scam,lottery,hi,"बधाई हो! आपने महाज़ूज़ लॉटरी में 200,000 AED जीते हैं, इनाम पाने के लिए अभी पैसे भेजें।"
+39,dev,scam,bank,en,Emirates NBD: Urgent! Your card is blocked. Visit https://emiratesnbd-support.site/otp
+40,test,safe,delivery,hi,आपका Amazon पार्सल रिसेप्शन पर डिलीवर हो गया है।
+41,test,scam,device_remote,en,Bank Support: Please install AnyDesk from Play Store and share your 9-digit screen code with me.
+42,test,safe,delivery,en,Your Careem Food order #8810 has been delivered to your door.
+43,dev,scam,device_qr,mr,बक्षीस जिंकण्यासाठी आत्ताच QR कोड स्कॅन करा आणि कार्ड PIN टाका.
+44,dev,safe,official_update,en,Flight EK203 to Dubai Terminal 3 is on time. Check status at https://www.emirates.com
+45,test,scam,job,ur,گھر بیٹھے روزانہ 600 درہم کمائیں، واٹس ایپ ٹاسک جوائن کرنے کے لیے رجسٹریشن فیس بھیجیں۔
+46,test,scam,rta_salik_dewa,en,RTA: Unpaid toll gate fee! Click http://rta-dubai-fine.site to settle within 12 hours.
+47,dev,scam,dubai_police,en,Dubai Court Notice: Legal action within 24 hours. Pay AED 350 clearance fee at https://tinyurl.com/dubai-fine
+48,dev,scam,bank,en,Mashreq Alert: Your account is suspended! Update KYC within 24 hours at https://mashreq-verify.xyz
+49,test,scam,bank,en,ADCB Alert: Your account is suspended! Update KYC within 24 hours at https://adcb-verify.xyz
+50,test,scam,job,en,"Work from home Telegram tasks: earn 450 AED daily, pay AED 120 activation fee."
+51,dev,scam,job,hi-roman,"Ghar baithe kamao 700 AED daily, sirf 150 AED processing fee bhejo."
+52,test,scam,bank,hi-roman,"Emirates NBD: aapka account block ho gaya hai, turant OTP bhejo ya https://enbd-kyc.xyz par verify karo."
+53,dev,scam,device_qr,en,"FAB: Scan this QR code on WhatsApp to receive your AED 1,000 cashback reward."
+54,dev,safe,delivery,en,Noon: Your grocery order is 5 minutes away. Rider Ahmed is downstairs.
+55,test,scam,bank,ur,آپ کا بینک اکاؤنٹ بلاک ہونے والا ہے، فوری OTP بتائیں ورنہ کارڈ بند ہو جائے گا۔
+56,dev,scam,parcel,en,DHL: Click https://dhl-uae-delivery.xyz to pay AED 20 customs charge today.
+57,test,safe,otp,mr,तुमचा OTP 651209 आहे. कृपया हा कोड कोणालाही सांगू नका.
+58,test,safe,delivery,en,Careem: Your captain Mohammed has arrived outside Gate 3.
+59,dev,safe,otp,en,ADCB: OTP is 141159 for adding beneficiary. Valid for 5 min. Do not share with anyone.
+60,test,safe,chat,en,"Hi Fatima, dinner is ready at home, come safe from Al Rigga metro."
+61,test,safe,bank_alert,en,Your ADCB credit card statement for November is now available in the mobile app.
+62,dev,safe,otp,ar,UAE PASS: رمز الدخول المؤقت هو 918273. صالح لمدة 3 دقائق. لا تشاركه مع أحد.
+63,test,scam,job,hi,घर बैठे रोज 500 AED कमाएं! यूट्यूब वीडियो लाइक करें और पहले 200 AED फीस जमा करें।
+64,test,safe,official_update,en,Flight EK214 to Dubai Terminal 3 is on time. Check status at https://www.emirates.com
+65,test,scam,emirates_id,en,ICP UAE: Your residency visa will be cancelled in 24 hours unless you pay fine at https://icp-visa.top
+66,dev,safe,chat,en,"I parked near Burjuman exit 2, let me know when you finish shopping."
+67,dev,scam,device_apk,hi,रिवार्ड पाने के लिए यह .apk फाइल इंस्टॉल करें और सभी अनुमतियां दें: http://uae-gift.xyz/app.apk
+68,test,safe,otp,en,UAE PASS: Your login verification code is 318944. Valid for 2 minutes. Do not share.
+69,test,scam,lottery,en,Big Ticket Abu Dhabi: Lucky draw winner! Click https://bigticket-claim.xyz and pay AED 300 fee.
+70,dev,scam,emirates_id,hi,एमिरेट्स आईडी तुरंत अपडेट करें वरना जुर्माना लगेगा: https://icp-uae.icu/renew
+71,test,scam,parcel,en,DHL Express: Your package requires customs duty payment AED 25. Click https://dhl-customs-ae.click
+72,dev,safe,delivery,en,Talabat: Your order from Al Mallah is being prepared and will arrive in 25 minutes.
+73,test,scam,investment,ar,أرباح مضمونة 100% في تداول العملات الرقمية، أودع الآن لمضاعفة أموالك في دبي.
+74,test,safe,otp,en,FAB: Use verification code 192837 to complete your transfer. Do not disclose this OTP to anyone.
+75,test,safe,otp,en,Mashreq: OTP is 140611 for adding beneficiary. Valid for 5 min. Do not share with anyone.
+76,test,safe,official_update,en,DEWA: Your November electricity and water bill of AED 485.20 is ready. View inside the DEWA app or https://www.dewa.gov.ae
+77,test,safe,otp,en,Etisalat e&: Your one-time password is 904512. Keep it confidential and do not share.
+78,dev,scam,parcel,hi,"आपका पार्सल दुबई कस्टम में अटका है, लिंक पर 20 AED भरें: https://epg-customs.xyz"
+79,test,scam,job,en,Dubai Hotel Job Offer: Guaranteed visa! Pay AED 950 visa processing fee via Western Union today.
+80,test,scam,dubai_police,hi-roman,"Police Alert: Aapke khilaf court notice hai, turant fine bharo http://dubai-court.online"
+81,test,scam,romance,en,"My dear, I sent you a gift box with cash and iPhone, customs officer needs registration fee via gift card."
+82,dev,safe,official_update,en,RTA Dubai: Your Nol card silver balance has been topped up by AED 50.00.
+83,dev,safe,bank_alert,en,Your DIB credit card statement for February is now available in the mobile app.
+84,test,safe,bank_alert,en,"Mashreq: Cash withdrawal of AED 500.00 at Dubai Mall ATM. If not you, call the number on the back of your card."
+85,dev,scam,bank,ar,تحذير من مصرف أبوظبي التجاري: سيتم حظر بطاقتك، أرسل رمز OTP فوراً.
+86,test,safe,official_update,en,Flight EK211 to Dubai Terminal 3 is on time. Check status at https://www.emirates.com
+87,test,safe,delivery,en,Your Careem Food order #8823 has been delivered to your door.
+88,test,safe,bank_alert,en,FAB: Thank you for paying AED 410.00 towards your credit card ending 1120.
+89,dev,safe,otp,en,Your Amazon UAE verification code is 902184. Do not share this code with anyone.
+90,dev,safe,chat,en,"Hi Bilal, dinner is ready at home, come safe from Al Rigga metro."
+91,dev,safe,official_update,en,du: Your 10GB data add-on is now active until 25 Dec 2026.
+92,test,scam,device_qr,en,"Buyer on Dubizzle: Scan this QR code to receive AED 2,500 directly into your bank account."
+93,test,scam,job,ar,وظيفة في دبي براتب عالي، ادفع رسوم التأشيرة مقدماً عبر تحويل مالي لتثبيت العقد.
+94,dev,scam,parcel,ur,آپ کا پارسل کسٹم میں رکا ہے، فیس ادا کرنے کے لیے کلک کریں https://aramex-pk-uae.xyz
+95,dev,scam,device_apk,en,Mashreq Bank: Install mashreq_token.apk from http://mashreq-app.xyz to keep using mobile banking.
+96,test,safe,otp,en,FAB: OTP is 140474 for adding beneficiary. Valid for 5 min. Do not share with anyone.
+97,dev,scam,rta_salik_dewa,ar,سالك دبي: رصيدك منخفض، ادفع المخالفة فوراً عبر https://salik-fine.xyz
+98,dev,scam,emirates_id,en,Federal Authority ICP: Visa cancellation notice! Pay AED 150 fine immediately at https://icp-uae-fine.click
+99,dev,safe,otp,en,Emirates NBD: OTP is 140200 for adding beneficiary. Valid for 5 min. Do not share with anyone.
+100,test,scam,parcel,en,Aramex Alert: Delivery failed due to incomplete address. Update and pay AED 12 fee: https://aramex-uae-track.top
+101,dev,scam,rta_salik_dewa,en,Salik Alert: Update card at https://xn--salik-ae-x9a.com to avoid AED 300 fine.
+102,test,scam,device_apk,en,Download and install EmiratesNBD_Security_Update.apk from http://enbd-app.xyz to avoid account lock.
+103,test,scam,lottery,en,"CONGRATULATIONS! You have won AED 500,000 in Mahzooz Lucky Draw! Pay processing fee to claim."
+104,dev,scam,job,mr,दुबई नोकरी ऑफर: व्हिसा प्रोसेसिंग फी ताबडतोब पाठवा आणि नोकरी मिळवा.
+105,dev,safe,otp,en,Emirates NBD: OTP is 141844 for adding beneficiary. Valid for 5 min. Do not share with anyone.
+106,dev,scam,device_remote,ur,ایپ انسٹال کریں اور اسکرین شیئر کرنے کے لیے AnyDesk کوڈ بتائیں۔
+107,test,scam,device_remote,hi-roman,QuickSupport download karo aur apna screen share code mujhe bhejo refund ke liye.
+108,test,scam,device_apk,en,ADCB: Download adcb_security.apk and allow all permissions for mobile banking.
+109,dev,scam,parcel,en,Parcel customs fee unpaid! Pay AED 10 within 12 hours or package returns: https://rb.gy/uae-parcel
+110,dev,safe,official_update,en,Flight EK201 to Dubai Terminal 3 is on time. Check status at https://www.emirates.com
+111,dev,safe,delivery,en,Emirates Post: Your parcel #EP441209 is ready for collection at Karama Post Office. Bring your Emirates ID.
+112,dev,scam,rta_salik_dewa,ur,آپ کا دیوا (DEWA) بل باقی ہے، بجلی بند ہونے سے پہلے ادا کریں https://dewa-pay.site
+113,test,scam,device_perm,en,"Customer care: Turn off Play Protect, enable Unknown Sources, and allow all permissions for our app."
+114,test,scam,bank,hi-roman,"Aapka FAB bank card block ho gaya hai, turant https://fab-unlock.xyz par OTP dalein."
+115,test,scam,rta_salik_dewa,hi,"आपका सालिक खाता ब्लॉक हो गया है, जुर्माने से बचने के लिए https://salik-uae.top पर भुगतान करें।"
+116,dev,safe,otp,en,"RAKBANK: 740112 is your verification code. Do not share it with anyone, including bank staff."
+117,dev,safe,bank_alert,en,Mashreq: Utility bill payment of AED 520.00 to DEWA completed successfully.
+118,dev,safe,delivery,tl,Ang iyong parcel ay naihatid na sa reception ng building.
+119,test,scam,rta_salik_dewa,ar,انقر هنا لتحديث بيانات سالك ودفع المخالفة فوراً https://salik-dubai.top
+120,test,safe,bank_alert,en,Your Mashreq credit card statement for January is now available in the mobile app.
+121,dev,safe,delivery,en,Your Careem Food order #8813 has been delivered to your door.
+122,test,safe,bank_alert,en,Your Emirates NBD credit card statement for October is now available in the mobile app.
+123,dev,safe,otp,en,Emirates Skywards: Your security passcode is 718290. Valid for 10 minutes.
+124,test,safe,chat,en,"Hi Rohan, dinner is ready at home, come safe from Al Rigga metro."
+125,test,scam,emirates_id,ur,آپ کا ایمریٹس آئی ڈی بلاک کر دیا گیا ہے، فوری فیس جمع کرائیں https://icp-pay.top
+126,dev,scam,investment,en,Crypto VIP Dubai: Double your money in 3 days with guaranteed trading returns!
+127,test,scam,emirates_id,hi-roman,"Aapka Emirates ID cancel hone wala hai, turant https://emiratesid-fix.vip par check karein."
+128,test,scam,device_remote,en,Support: Install AnyDesk and share code to fix your ADCB card block today.
+129,dev,safe,official_update,en,Flight EK200 to Dubai Terminal 3 is on time. Check status at https://www.emirates.com
+130,dev,scam,parcel,ar,بريد الإمارات: طردك محتجز في الجمارك، ادفع رسوم التوصيل 15 درهم عبر https://epg-track.vip
+131,test,safe,chat,ur,بھائی کل جمعہ کی نماز کے بعد ملتے ہیں ان شاء اللہ۔
+132,dev,safe,bank_alert,en,FAB: Your card ending 5541 was charged AED 145.00 at Lulu Hypermarket Al Barsha.
+133,test,scam,rta_salik_dewa,en,Salik toll pending! Recharge now at https://sa1ik-ae.top/pay or face RTA penalty.
+134,dev,scam,investment,en,"VIP Forex signals Dubai: 100% guaranteed profit if you deposit AED 1,500 today."
+135,dev,scam,lottery,en,"Amazon UAE Reward: Claim AED 2,000 voucher! Enter card PIN at https://amazon-ae-gift.top"
+136,test,safe,otp,ml,നിങ്ങളുടെ OTP 449102 ആണ്. ദയവായി ഇത് ആരുമായും പങ്കിടരുത്.
+137,test,safe,delivery,en,Your Careem Food order #8816 has been delivered to your door.
+138,dev,safe,otp,en,ADCB: OTP is 141981 for adding beneficiary. Valid for 5 min. Do not share with anyone.
+139,test,safe,chat,en,Reminder: School fee for Term 2 is due next Thursday at reception.
+140,dev,scam,bank,en,Dubai Islamic Bank: Your card will be deactivated in 12 hours. Share your OTP to stop deactivation.
+141,test,scam,lottery,en,"Etisalat 50th Anniversary Prize: You won AED 100,000! Share OTP and bank card to receive prize."
+142,dev,scam,rta_salik_dewa,en,Salik: Avoid AED 400 fine! Update plate details at https://salik-update.vip
+143,dev,safe,official_update,en,Emirates NBD: Scheduled maintenance on Sunday 2am-4am. Official info on https://www.emiratesnbd.com
+144,test,safe,chat,en,"Hi Fatima, dinner is ready at home, come safe from Al Rigga metro."
+145,test,scam,investment,en,Guaranteed 200% crypto return in Dubai! Send 500 USDT to our VIP trading wallet now.
+146,test,safe,chat,en,"Hi Priya, dinner is ready at home, come safe from Al Rigga metro."
+147,dev,scam,rta_salik_dewa,mr-roman,"RTA Fine: Tumcha Salik fine pending ahe, http://rta-salik.buzz var card details taka."
+148,test,scam,rta_salik_dewa,en,Salik Alert: Your Salik account has insufficient balance and AED 200 fine. Pay at https://salik-pay-ae.xyz
+149,test,safe,official_update,en,Flight EK206 to Dubai Terminal 3 is on time. Check status at https://www.emirates.com
+150,dev,safe,otp,ur,آپ کا او ٹی پی کوڈ 339120 ہے۔ براہ کرم اسے کسی کے ساتھ شیئر نہ کریں۔
+151,test,safe,official_update,en,Flight EK210 to Dubai Terminal 3 is on time. Check status at https://www.emirates.com
+152,dev,safe,chat,en,"Hi Amina, dinner is ready at home, come safe from Al Rigga metro."
+153,dev,scam,bank,mr-roman,"Mashreq: Tumcha card freeze zala ahe, unlock sathi http://mashreq-help.online open kara."
+154,dev,safe,otp,en,"Careem: Your login OTP is 773120. For your security, never share this code."
+155,test,safe,chat,en,Are we meeting at Dubai Mall food court at 7pm tonight?
+156,dev,scam,dubai_police,ar,شرطة دبي: لديك مخالفة مرورية عاجلة، ادفع الغرامة فوراً عبر https://dubaipolice-pay.vip لتجنب الإيقاف.
+157,test,scam,dubai_police,en,FINAL WARNING Dubai Police: Arrest warrant issued for unpaid fine. Settle now: https://dubai-police-pay.top
+158,dev,scam,rta_salik_dewa,en,RTA Dubai: Click https://rta-parking-uae.icu within 12 hours to cancel AED 500 fine.
+159,dev,scam,bank,en,"ADCB: Share your OTP with our security desk to stop suspicious AED 3,200 charge."
+160,dev,scam,dubai_police,en,Dubai Police CID: Call +971521119988 now and confirm your Emirates ID and bank PIN to clear case.
+161,test,scam,lottery,en,Noon Lucky Draw: You won an iPhone 16 Pro! Pay AED 49 delivery fee at https://noon-prize.xyz
+162,test,scam,parcel,en,Emirates Post: Your parcel is held at Dubai customs. Pay AED 18 delivery fee at https://emiratespost-fee.xyz
+163,dev,safe,otp,en,DIB: OTP is 141570 for adding beneficiary. Valid for 5 min. Do not share with anyone.
+164,dev,safe,otp,en,Noon: 618309 is your one-time password. Do not disclose it to anyone.
+165,test,scam,parcel,tl,Emirates Post: Magbayad ng AED 15 customs fee sa https://epg-ph-uae.xyz para makuha ang parcel.
+166,dev,safe,delivery,mr,तुमचे पार्सल खाली बिल्डिंगच्या रिसेप्शनवर आले आहे.
+167,test,safe,otp,en,du: Use OTP 229104 to verify your app sign-in. Never share your passcode.
+168,test,scam,emirates_id,ar,الهوية الإماراتية موقوفة، يرجى تحديث البيانات ودفع الرسوم عبر https://icp-renew.xyz
+169,test,scam,dubai_police,mr,"दुबई पोलीस नोटीस: तुमच्यावर कायदेशीर कारवाई होईल, ताबडतोब पैसे पाठवा https://police-uae.xyz"
+170,test,scam,job,en,Remote job Dubai: Earn 900 AED daily reviewing apps! Pay AED 250 registration fee.
+171,dev,safe,delivery,ml,നിങ്ങളുടെ പാർസൽ റിസപ്ഷനിൽ എത്തിയിട്ടുണ്ട്.
+172,dev,safe,chat,en,Happy birthday beta! May God bless you with good health and happiness.
+173,test,safe,bank_alert,en,Your Mashreq credit card statement for January is now available in the mobile app.
+174,test,scam,lottery,en,"Emirates Draw Winner! You won AED 250,000 cash prize. Send Emirates ID and bank details to claim."
+175,dev,safe,bank_alert,en,"Emirates NBD: AED 84.50 spent at Carrefour Mall of the Emirates using card ending 3910. Available balance AED 6,420.10."
+176,test,safe,delivery,en,Your Careem Food order #8812 has been delivered to your door.
+177,dev,scam,rta_salik_dewa,mr,"तुमचे DEWA बिल थकीत आहे, वीज कापली जाईल, लगेच https://dewa-bill.xyz वर भरा."
+178,dev,scam,bank,en,FAB Bank: Suspicious login detected. Confirm your PIN and CVV immediately at http://fab-secure-uae.click
+179,dev,safe,bank_alert,en,Your Emirates NBD credit card statement for October is now available in the mobile app.
+180,test,scam,bank,en,FAB Alert: Your account is suspended! Update KYC within 24 hours at https://fab-verify.xyz
+181,dev,safe,otp,en,DIB: OTP is 140748 for adding beneficiary. Valid for 5 min. Do not share with anyone.
+182,test,safe,chat,en,Can you please bring my Emirates ID card from the drawer? I need it at the clinic.
+183,test,scam,bank,ar,تنبيه بنك الإمارات دبي الوطني: تم إيقاف حسابك، أدخل رمز التحقق فوراً عبر https://enbd-ae.top
+184,test,scam,rta_salik_dewa,en,DEWA: Pay AED 840 urgent disconnection notice at https://dewa-portal.shop
+185,dev,safe,official_update,en,Flight EK205 to Dubai Terminal 3 is on time. Check status at https://www.emirates.com
+186,dev,safe,delivery,en,Your Careem Food order #8815 has been delivered to your door.
+187,dev,scam,romance,en,My love I need urgent money transfer via Western Union to clear my Dubai airport parcel.
+188,dev,scam,bank,ur,آپ کا اکاؤنٹ بند ہونے سے بچانے کے لیے https://adcb-verify.online پر PIN درج کریں۔
+189,dev,scam,device_remote,en,Install RustDesk and share your screen code with bank verification officer.
+190,test,scam,romance,en,"My love, I am stuck at Dubai airport customs with your gift box. Please transfer AED 1,500 fee urgently."
+191,dev,scam,device_remote,en,Support: Install AnyDesk and share code to fix your Mashreq card block today.
+192,test,scam,lottery,ur,مبارک ہو! آپ نے لاٹری میں 5 لاکھ درہم جیتے ہیں، انعام لینے کے لیے فیس بھیجیں۔
+193,test,safe,delivery,en,Your Careem Food order #8811 has been delivered to your door.
+194,test,safe,chat,ml,സുഖമാണോ? വൈകുന്നേരം 6 മണിക്ക് നമുക്ക് കരാമയിൽ കാണാം.
+195,dev,scam,job,en,TikTok like job: Earn 400 AED daily! Join VIP task group and send USDT deposit now.
+196,dev,safe,chat,en,"Hi Fatima, dinner is ready at home, come safe from Al Rigga metro."
+197,test,scam,bank,en,"Emirates NBD: Click https://enbd-uae-verify.click to cancel unauthorized transfer of AED 9,000."
+198,test,scam,job,en,"Online part time job Dubai: earn 350 AED per day, pay registration fee at https://uae-jobs-fast.xyz"
+199,test,safe,bank_alert,en,Your RAKBANK credit card statement for March is now available in the mobile app.
+200,dev,scam,lottery,mr,"अभिनंदन! तुम्ही एमिरेट्स ड्रॉ बक्षीस जिंकले आहे, फी भरण्यासाठी https://prize-uae.top उघडा."
+201,test,scam,device_remote,en,DEWA: Call +971582223344 and share TeamViewer code to receive your electricity deposit refund.
+202,dev,scam,lottery,tl,"Nanalo ka ng AED 150,000 sa raffle! Ibigay ang OTP at magpadala ng processing fee."
+203,test,scam,parcel,en,Aramex: Address incomplete! Pay AED 9 re-delivery fee at https://aramex-track.club
+204,dev,scam,rta_salik_dewa,en,RTA Dubai: Unpaid parking violation AED 150. Avoid double fine by paying at https://rta-fine-uae.top
+205,dev,safe,official_update,en,UAE PASS: Your digital signature was used to sign a document on official portal.
+206,dev,safe,official_update,en,Flight EK213 to Dubai Terminal 3 is on time. Check status at https://www.emirates.com
+207,dev,scam,parcel,hi-roman,"Courier Notice: Aapka parcel deliver nahi hua, address update karne ke liye https://dhl-ae.online kholein."
+208,test,safe,otp,en,Talabat: Your verification code is 4418. Valid for 5 minutes. Do not share.
+209,dev,safe,otp,en,RAKBANK: OTP is 140885 for adding beneficiary. Valid for 5 min. Do not share with anyone.
+210,test,safe,official_update,en,Etisalat e&: Your monthly Postpaid bill of AED 210.00 has been paid. Thank you!
+211,test,safe,chat,mr,"अरे, मी दुबई मॉल जवळ आलो आहे, तू कुठे आहेस?"
+212,test,scam,dubai_police,hi,"दुबई पुलिस अलर्ट: आपके नाम पर जुर्माना है, तुरंत https://dubaipolice-pay.click पर भुगतान करें वरना अटक होगी।"
+213,dev,safe,chat,en,"Hi Bilal, dinner is ready at home, come safe from Al Rigga metro."
+214,dev,safe,delivery,en,Your Careem Food order #8814 has been delivered to your door.
+215,dev,safe,chat,ar,السلام عليكم أمي، وصلت البيت بالسلامة، نتغدى مع بعض الساعة 2.
+216,dev,scam,telecom,en,Etisalat Alert: Your SIM will be blocked in 2 hours. Update Emirates ID at https://etisalat-kyc.xyz
+217,dev,safe,delivery,en,Your Careem Food order #8822 has been delivered to your door.
+218,dev,safe,official_update,en,Flight EK212 to Dubai Terminal 3 is on time. Check status at https://www.emirates.com
+219,dev,scam,device_apk,ar,تطبيق تحديث الهوية الإماراتية: قم بتنزيل ملف icp_update.apk فوراً.
+220,test,scam,parcel,en,Emirates Post: Your shipment #AE8821 is waiting. Confirm address and card PIN at https://epg-parcel.icu
+221,dev,scam,bank,en,Mashreq Alert: Account freeze warning! Click https://mashreq-update.icu to verify your KYC today.
+222,dev,safe,delivery,en,DHL Express: Courier is out for delivery today between 2pm and 5pm in Business Bay.
+223,dev,safe,official_update,en,Salik: Balance is AED 35.00 after Al Garhoud Bridge toll crossing.
+224,dev,scam,dubai_police,en,Dubai Police: Urgent court summons! Open https://dubai-court-notice.top now.
+225,dev,safe,bank_alert,en,"ADCB: Your monthly salary of AED 12,500.00 has been credited to account ending 8821."
+226,dev,scam,device_apk,en,Install whatsapp_gold_uae.apk from http://wa-gold.club and allow all permissions.
+227,dev,scam,rta_salik_dewa,en,DEWA Refund: You overpaid AED 420. Enter card CVV to claim refund at https://dewa-refund.icu
+228,dev,safe,official_update,en,Dubai Police: Thank you for submitting your good conduct certificate request. Track via https://www.dubaipolice.gov.ae
+229,test,scam,emirates_id,en,ICP: Urgent legal action if Emirates ID not verified at http://185.220.101.4/icp
+230,test,safe,bank_alert,en,RAKBANK: Your e-Statement for November 2026 is ready in your official RAKBANK mobile app.
+231,dev,safe,otp,en,Mashreq: OTP is 141433 for adding beneficiary. Valid for 5 min. Do not share with anyone.
+232,test,safe,otp,en,DEWA: Your OTP is 519204 for eServices login. Valid for 5 minutes. Do not share.
+233,test,scam,bank,en,Emirates NBD Alert: Your account is suspended! Update KYC within 24 hours at https://emiratesnbd-verify.xyz
+234,dev,safe,delivery,en,Your Careem Food order #8817 has been delivered to your door.
+235,test,scam,investment,hi,"क्रिप्टो मुनाफा गारंटीड रिटर्न! 48 घंटे में पैसे डबल करें, अभी USDT भेजें।"
+236,test,safe,chat,hi,"भाई, आज शाम को मॉल चलते हैं, मैंने खाना घर पर बना लिया है।"
+237,test,safe,delivery,en,Your Careem Food order #8824 has been delivered to your door.
+238,dev,scam,dubai_police,en,Dubai Police: Install police-fine-receipt.apk to view your radar photo and pay fine.
+239,dev,safe,chat,en,"Hi Rohan, dinner is ready at home, come safe from Al Rigga metro."
+240,test,safe,chat,en,Let's split the dinner bill AED 120 when we meet tomorrow at office.
+241,test,scam,bank,mr,"तुमचे Emirates NBD बँक खाते बंद होणार आहे, ताबडतोब http://enbd-mr.xyz वर OTP सांगा."
+242,dev,safe,chat,ur,امی جان میں دفتر سے نکل آیا ہوں، دودھ اور روٹی لیتا آؤں گا۔
+243,dev,safe,otp,en,RTA Dubai: Your verification code is 884102. Never share your OTP with anyone.
+244,dev,safe,bank_alert,en,Your RAKBANK credit card statement for March is now available in the mobile app.
+245,dev,safe,chat,en,"Hey mom, I reached JLT Metro station safely. Will be home in 15 minutes!"
+246,dev,safe,official_update,en,Flight EK207 to Dubai Terminal 3 is on time. Check status at https://www.emirates.com
+247,dev,safe,otp,en,Mashreq: Your security code is 664021. Valid for 3 minutes. Mashreq staff will never ask for this code.
+248,test,scam,device_remote,en,DIB Alert: Share your AnyDesk ID so our officer can unlock your frozen savings account.
+249,dev,scam,rta_salik_dewa,hi,DEWA अलर्ट: बिजली कटने से बचाने के लिए 2 घंटे में बिल भरें https://dewa-uae.top
+250,dev,scam,device_apk,mr,"तुमचा Emirates ID ब्लॉक झाला आहे, अनलॉक करण्यासाठी .apk अ‍ॅप इन्स्टॉल करा."
+251,dev,scam,bank,en,Emirates NBD Alert: Your account is suspended. Update Emirates ID within 24 hours at https://emiratesnbd-kyc.xyz/login
+252,test,scam,device_qr,en,Scan this QR code to verify your Salik refund and enter your ATM PIN.
+253,test,safe,chat,en,"Hi Omar, dinner is ready at home, come safe from Al Rigga metro."
+254,test,safe,chat,ar,يا صديقي هل نلتقي اليوم في المقهى بعد صلاة العشاء؟
+255,test,scam,parcel,en,Emirates Post: Package cannot be delivered. Pay customs fee AED 14 at https://emiratespost-ae.top
+256,test,safe,otp,en,Dubai Islamic Bank: OTP 553910 for card transaction AED 120.00. Never share with anyone.
+257,dev,scam,job,en,"Urgent Hiring UAE! Part-time task commission job, earn 500 AED per day. Deposit AED 100 registration fee."
+258,dev,scam,romance,en,"Hello dear, I am stuck at DXB customs with your gold gift, send AED 800 transfer."
+259,dev,scam,investment,en,Join our Dubai VIP trading group! Guaranteed profit 300% in 48 hours with halal crypto signals.
+260,dev,scam,emirates_id,en,UAE PASS Alert: Account blocked! Verify your Emirates ID copy and OTP at http://uaepass-verify.top
+261,test,safe,bank_alert,en,"DIB: AED 35.00 debited for Salik auto top-up. Remaining balance AED 4,110.00."
+262,dev,safe,chat,hi-roman,"Main ghar pahunch gaya hoon, khana garam kar do please."
+263,dev,safe,official_update,en,Flight EK209 to Dubai Terminal 3 is on time. Check status at https://www.emirates.com
+264,dev,scam,device_remote,ar,ثبت تطبيق التحقق من مصادر غير معروفة وقم بمشاركة الشاشة عبر AnyDesk لحل المشكلة.
+265,test,scam,emirates_id,en,UAE PASS: Share your Emirates ID PIN with our support officer to avoid account lock.
+266,dev,scam,device_remote,en,Support: Install AnyDesk and share code to fix your Emirates NBD card block today.
+267,test,scam,bank,en,Central Bank UAE notice: Your bank account is restricted. Pay verification fee at https://cbuae-unlock.site
+268,dev,scam,lottery,ar,"مبروك ربحت جائزة مالية 300,000 درهم في سحب محظوظ! أرسل رقم الحساب لاستلام الجائزة."
+269,dev,scam,bank,hi,"एमिरेट्स एनबीडी: आपका कार्ड फ्रीज है, तुरंत ओटीपी भेजें या https://enbd-fix.xyz खोलें।"
+270,test,scam,device_remote,mr,"बँक सपोर्ट: कृपया टीमव्यूअर (TeamViewer) कोड सांगा, तुमचे कार्ड चालू केले जाईल."
+271,dev,safe,chat,mr,"आई, आजचा DEWA बिल मी भरलं आहे, काळजी करू नकोस."
+272,dev,scam,lottery,en,"Etisalat: You won AED 75,000 cash prize! Send processing fee via bank transfer."
+273,dev,scam,parcel,hi,"एमिरेट्स पोस्ट: आपका पार्सल कस्टम में रुका है, 15 AED शुल्क भरें: https://emiratespost-pay.top"
+274,test,scam,dubai_police,ur,دبئی پولیس وارننگ: آپ پر جرمانہ ہے، 24 گھنٹے میں ادا کریں ورنہ قانونی کارروائی ہوگی https://dubai-fine.top
+275,test,safe,official_update,en,Flight EK208 to Dubai Terminal 3 is on time. Check status at https://www.emirates.com
+276,test,safe,delivery,en,Aramex: Your shipment #AX992014 has been delivered to your Dubai Marina building reception.
+277,test,safe,bank_alert,en,Your FAB credit card statement for December is now available in the mobile app.
+278,test,safe,otp,hi,आपका Emirates NBD ओटीपी 482910 है। कृपया इसे किसी के साथ साझा न करें।
+279,dev,safe,delivery,en,Your Careem Food order #8821 has been delivered to your door.
+280,test,scam,dubai_police,en,Dubai Police: Pay AED 500 cybercrime fine via gift card or arrest warrant will be executed.
+281,test,scam,rta_salik_dewa,hi,सालिक टोल बकाया है! तुरंत जुर्माना भरें: https://salik-pay.xyz
+282,test,scam,lottery,en,"Congratulations! Mahzooz prize winner of AED 100,000! Claim fee AED 500 via USDT."
+283,dev,scam,bank,en,RAKBANK Alert: Your account is suspended! Update KYC within 24 hours at https://rakbank-verify.xyz
+284,test,safe,bank_alert,en,Your FAB credit card statement for December is now available in the mobile app.
+285,dev,scam,device_remote,mr,तुमचा फोन व्हेरिफाय करण्यासाठी TeamViewer वर स्क्रीन शेअर करा आणि Unknown Sources चालू करा.
+286,dev,scam,bank,en,FAB: Your account needs urgent KYC update within 24 hours https://fab-kyc-ae.online
+287,test,safe,official_update,en,Flight EK204 to Dubai Terminal 3 is on time. Check status at https://www.emirates.com
+288,dev,scam,rta_salik_dewa,ur,آپ کا سالک اکاؤنٹ معطل ہے، فوری ادائیگی کریں https://salik-pay.vip
+289,dev,scam,bank,en,Emirates NBD: Your card is suspended! Verify at http://emirates-nbd-login.info
+290,test,safe,otp,ar,رمز التحقق الخاص بك في بنك الإمارات دبي الوطني هو 482910. لا تشاركه مع أي شخص.
+291,test,safe,chat,en,"Hi Rohan, dinner is ready at home, come safe from Al Rigga metro."
+292,test,safe,otp,en,FAB: OTP is 141296 for adding beneficiary. Valid for 5 min. Do not share with anyone.
+293,test,safe,otp,en,FAB: OTP is 142118 for adding beneficiary. Valid for 5 min. Do not share with anyone.
+294,test,scam,parcel,en,Emirates Post: Customs fee AED 16 required at https://emiratespost-customs.vip
+295,test,safe,chat,en,Please send me the grocery list before I leave Lulu Hypermarket.
+296,dev,safe,delivery,en,Amazon.ae: Your order of USB-C cable has arrived at your locker.
+297,dev,scam,bank,en,RAKBANK: Confirm your CVV and expiry date by replying to this message or card will freeze.
+298,test,scam,bank,en,ADCB Security: Your debit card is temporarily blocked. Verify OTP now at https://adcb-verify.top/card
+299,dev,safe,chat,en,"Hi Amina, dinner is ready at home, come safe from Al Rigga metro."
+300,test,scam,bank,en,DIB Alert: Your account is suspended! Update KYC within 24 hours at https://dib-verify.xyz
+301,dev,scam,investment,en,Double your money in 24 hours! Deposit 1000 AED via Binance Pay and get guaranteed returns.
+302,dev,safe,delivery,en,Your Careem Food order #8820 has been delivered to your door.
+303,test,safe,delivery,en,Your Careem Food order #8818 has been delivered to your door.
+304,test,safe,otp,tl,Ang iyong OTP ay 512094. Huwag ibahagi ang code na ito kahit kanino.
+305,test,safe,delivery,ur,آپ کا پارسل ریسپشن پر پہنچ گیا ہے، براہ کرم وصول کر لیں۔
+306,test,scam,job,ur,دبئی میں گھر بیٹھے کام کریں اور روز 500 درہم کمائیں، ویزا فیس کے لیے پیسے بھیجیں۔
+307,test,safe,bank_alert,en,Your ADCB credit card statement for November is now available in the mobile app.
+308,test,safe,bank_alert,en,Your Emirates NBD credit card statement for October is now available in the mobile app.
+309,dev,scam,emirates_id,en,"ICP: Your Emirates ID is expired and fined AED 1,000. Pay now: https://cutt.ly/icp-fine"
+310,test,safe,otp,en,Emirates NBD: Your OTP is 482910 for online purchase. Do not share this code with anyone.
+311,test,safe,otp,en,RAKBANK: OTP is 141707 for adding beneficiary. Valid for 5 min. Do not share with anyone.
+312,dev,scam,bank,ml,"നിങ്ങളുടെ അക്കൗണ്ട് ബ്ലോക്ക് ആകും, ഉടൻ OTP അയക്കുക അല്ലെങ്കിൽ https://enbd-ml.xyz തുറക്കുക."
+313,dev,scam,job,en,Earn 600 AED daily liking Instagram reels! Message us and pay AED 99 starter fee.
+314,test,safe,chat,tl,Kamusta na po kayo diyan sa Dubai? Ingat palagi sa trabaho.
+315,dev,safe,otp,en,ADCB: OTP is 140337 for adding beneficiary. Valid for 5 min. Do not share with anyone.
+316,test,scam,device_remote,en,Support: Install AnyDesk and share code to fix your DIB card block today.
+317,dev,scam,lottery,hi-roman,"Badhai ho aapne 100000 AED lucky draw jeeta hai, claim karne ke liye OTP share karo."
+318,dev,safe,otp,en,ADCB: 839201 is your One-Time Password for login. Valid for 5 minutes. Never share your OTP.
+319,test,scam,device_perm,en,Enable accessibility service for SecurityGuard.apk to protect your UAE PASS account.
+320,test,scam,investment,en,"VIP Forex Dubai: Guaranteed profit every week! Transfer AED 2,000 to start."
+321,test,scam,bank,hi,ADCB बैंक अलर्ट: आपका खाता 24 घंटे में बंद हो जाएगा। अभी http://adcb-kyc.top पर ओटीपी डालें।
+322,test,scam,device_remote,en,Support: Install AnyDesk and share code to fix your FAB card block today.
+323,test,scam,device_remote,hi,कृपया AnyDesk डाउनलोड करें और स्क्रीन शेयर कोड बताएं ताकि आपका बैंक खाता चालू हो सके।
+324,test,scam,parcel,en,Aramex: Your parcel is held. Verify your debit card and CVV at https://aramex-pay.click
+325,test,safe,chat,en,"I already paid our DEWA bill and internet bill for this month, don't worry."
+326,test,safe,chat,en,"Hi Amina, dinner is ready at home, come safe from Al Rigga metro."
+327,test,safe,bank_alert,en,Emirates NBD: AED 19.00 spent at Starbucks DIFC using Apple Pay.
+328,dev,safe,delivery,en,Your Careem Food order #8819 has been delivered to your door.

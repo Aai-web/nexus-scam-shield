@@ -1,0 +1,85 @@
+{
+  "summaries": {
+    "scam": "High Risk — This looks like a scam. Do NOT click links, share codes, or send money.",
+    "suspicious": "Be Careful — Suspicious signs found. Verify directly with the official UAE organisation.",
+    "safe": "Looks Safe — No scam patterns detected, though always stay alert."
+  },
+  "reasons": {
+    "urgency_fear": "Uses urgent threats (account suspension, fine, legal action, or 24-hour deadline) to rush you.",
+    "otp_request": "Asks you to share or enter an OTP, PIN, CVV, or card password.",
+    "prize_lottery": "Promises a prize, lottery win, cash reward, or free gift.",
+    "parcel_customs": "Claims a parcel is held and demands customs/delivery fees or address updates via a link.",
+    "uae_impersonation": "Mentions a UAE brand or government entity ({brand}) alongside suspicious demands or unverified links.",
+    "shortened_or_suspicious_link": "Contains a shortened or non-official link ({domain}) instead of an official .ae/.gov.ae site.",
+    "money_transfer": "Requests an urgent money transfer, fee payment, crypto deposit, or gift card.",
+    "job_scam": "Offers unrealistic easy money, remote task commissions, or upfront visa/job fees.",
+    "investment_crypto": "Promises guaranteed crypto/forex profits or VIP trading group returns.",
+    "romance_scam": "Shows emotional/romance grooming combined with financial or gift requests.",
+    "apk_install": "Asks you to download or install an Android APK file or app outside Google Play.",
+    "remote_access": "Asks you to install or share a code for remote-control apps (AnyDesk, TeamViewer, QuickSupport).",
+    "qr_scam": "Tells you to scan a QR code to receive money or verify an account.",
+    "permission_abuse": "Asks you to enable 'Unknown Sources', Accessibility, or 'Allow all permissions'.",
+    "typosquat_domain": "Link domain ({domain}) imitates official UAE brand '{brand}'.",
+    "safe_browsing_hit": "Google Safe Browsing flagged {domain} as unsafe.",
+    "ip_or_punycode_url": "Link uses a raw IP address or hidden look-alike characters ({domain}).",
+    "genuine_otp_safe": "Standard OTP notification advising you NOT to share the code, with no links or fee requests.",
+    "no_threats_detected": "No scam triggers, dangerous links, or device-attack patterns were detected.",
+    "vision_offline_fallback": "Live AI screenshot vision is offline (no LLM API key configured); checked available metadata only."
+  },
+  "advice": {
+    "scam_general": [
+      "Do NOT tap any link, scan any QR code, or reply to the sender.",
+      "Do NOT share OTPs, Emirates ID copies, or bank card details.",
+      "Block and delete the message immediately.",
+      "Report UAE cybercrime at ecrime.ae or call Dubai Police non-emergency 901."
+    ],
+    "scam_bank": [
+      "Do NOT click the link or enter your card/PIN details.",
+      "Call your bank using ONLY the official phone number printed on the back of your bank card.",
+      "If you already shared details, freeze your card immediately in your official banking app.",
+      "Report the attempt to Dubai Police at ecrime.ae or 901."
+    ],
+    "scam_gov": [
+      "Official UAE bodies (Dubai Police, ICP, RTA, Salik, DEWA) use .gov.ae/.ae apps and never ask for OTPs via WhatsApp.",
+      "Check fines or Emirates ID status directly in UAE PASS, Dubai Police app, or RTA app.",
+      "Report impersonation at ecrime.ae or call 901."
+    ],
+    "scam_device": [
+      "Do NOT install any .apk file or remote-access app (AnyDesk, TeamViewer).",
+      "Never share your screen or read out remote-access codes on a call.",
+      "Run the DeviceGuard check right now if you already tapped or installed anything."
+    ],
+    "suspicious": [
+      "Pause and verify before taking any action.",
+      "Open the official app or website yourself instead of using links in the message.",
+      "Ask a trusted family member to double-check before sending money or personal info."
+    ],
+    "safe": [
+      "This message looks safe, including normal OTP alerts that tell you not to share codes.",
+      "Still never read an OTP aloud to anyone on a phone call."
+    ]
+  },
+  "device_recovery": {
+    "browser_limitation": "Honest note: A web browser cannot scan your phone's installed apps, SMS inbox, or system permissions. Use the checklist below now; the Phase 2 Android app adds real on-device checks.",
+    "risk_low": "Low Device Risk — No signs of device compromise reported.",
+    "risk_medium": "Medium Device Risk — You may have exposed information or clicked a risky link.",
+    "risk_high": "High Device Risk — Immediate action required! Your phone or bank account may be exposed.",
+    "steps_low": [
+      "Keep 'Install unknown apps' turned OFF in phone Settings.",
+      "Only install apps from Google Play Store or Apple App Store.",
+      "Never share an OTP or remote screen code with anyone."
+    ],
+    "steps_medium": [
+      "Change passwords for your email, UAE PASS, and banking apps from a clean device.",
+      "Monitor your bank SMS alerts for any unrecognised activity.",
+      "Block the suspicious sender and report at ecrime.ae."
+    ],
+    "steps_high": [
+      "Turn ON Airplane Mode / disconnect Wi-Fi and mobile data right now to stop remote access.",
+      "Call your bank immediately using the number on the back of your card to freeze cards and accounts.",
+      "Uninstall AnyDesk, TeamViewer, QuickSupport, or any recently installed unknown APK app.",
+      "Reset banking and UAE PASS passwords from another trusted device, and report at ecrime.ae or 901."
+    ]
+  },
+  "whatsapp_alert_template": "NEXUS SCAM SHIELD ALERT: Watch out for a {verdict} ({scam_type}, risk {risk_score}/100). Never click unknown links, install APKs, or share OTPs. Verify directly via official UAE apps or report at ecrime.ae / 901."
+}

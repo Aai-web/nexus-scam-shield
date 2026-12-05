@@ -1,0 +1,17 @@
+{
+  "split": "test",
+  "llm_mode": "offline",
+  "total": 165,
+  "confusion_matrix": {
+    "tp": 83,
+    "fp": 0,
+    "fn": 4,
+    "tn": 78
+  },
+  "accuracy": 97.58,
+  "precision": 100.0,
+  "recall": 95.4,
+  "f1": 97.65,
+  "false_positive_rate": 0.0,
+  "misclassified_count": 4
+}

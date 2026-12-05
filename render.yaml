@@ -1,0 +1,46 @@
+services:
+  - type: web
+    name: nexus-scam-shield-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nexus-scam-shield-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TELEMETRY_SALT
+        generateValue: true
+      - key: ADMIN_ID
+        value: admin@nexusscamshield.local
+      - key: ADMIN_API_KEY
+        generateValue: true
+      - key: CLONE_INTERNAL_KEY
+        generateValue: true
+      - key: INTERNAL_SERVICE_TOKEN
+        generateValue: true
+      - key: ENABLE_CLONE_DIVERSION
+        value: "true"
+      - key: CLONE_BACKEND_URL
+        value: ""
+      - key: LOCAL_NEURAL_DETECTOR_URL
+        value: ""
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: LLM_MODE
+        value: auto
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://your-vercel-app.vercel.app
+
+databases:
+  - name: nexus-scam-shield-db
+    plan: free

@@ -1,0 +1,13 @@
+{
+  "name": "nexus-neural-deepfake-detector",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^3.5.0",
+    "sharp": "^0.34.5"
+  }
+}
