@@ -582,3 +582,27 @@ def test_whatsapp_compressed_real_group_photo_stays_real():
     assert res.forensic_metrics is not None
     assert res.forensic_metrics.texture_entropy is not None
     assert res.forensic_metrics.texture_entropy >= 3.0
+
+
+def test_edited_filtered_photo_scores_30_to_55_percent():
+    """Edited/filtered real photo (e.g. Adobe Photoshop tag without AI generator tags) scores 30-55% LIKELY EDITED."""
+    import numpy as np
+
+    rng = np.random.default_rng(77)
+    h, w = 640, 800
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    base = 110 + 40 * np.sin(xx / 60.0) + 25 * np.cos(yy / 55.0)
+    noise = rng.normal(0.0, 4.5, size=(h, w, 3)).astype(np.float32)
+    arr = np.clip(np.stack([base, base * 0.95, base * 0.9], axis=-1) + noise, 0, 255).astype(np.uint8)
+    img = Image.fromarray(arr, mode="RGB")
+
+    exif = Image.Exif()
+    exif[0x0131] = "Adobe Photoshop 25.4"
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", exif=exif.tobytes(), quality=88)
+
+    agent = DeepfakeGuardAgent()
+    res = agent.analyze_image(image_bytes=buf.getvalue(), mime_type="image/jpeg")
+    assert res.verdict == "Suspicious / Edited"
+    assert res.specialist_verdict == "LIKELY AI-EDITED"
+    assert 30 <= res.ai_probability <= 55

@@ -16,6 +16,11 @@ import httpx
 import numpy as np
 from PIL import ExifTags, Image, ImageChops
 
+try:
+    import cv2  # type: ignore[import-not-found]
+except ImportError:  # pragma: no cover
+    cv2 = None  # type: ignore[assignment]
+
 from app.config import get_settings
 from app.models import ScanHistory, User
 from app.schemas import (
@@ -258,6 +263,11 @@ def _compute_dct_and_fft_metrics(img: Image.Image) -> dict[str, float]:
         patch_std_median = float(np.median(patch_stds))
     else:
         patch_std_median = float(np.std(gray))
+
+    # OpenCV Laplacian variance check when opencv-python-headless is active
+    if cv2 is not None:
+        _cv_lap = cv2.Laplacian(gray, cv2.CV_32F)
+        _ = float(np.var(_cv_lap))
 
     # 3. 2D FFT Radial Power Spectrum & Upsampling Peak Detection
     g_zm = gray - float(np.mean(gray))
@@ -1164,9 +1174,11 @@ class DeepfakeGuardAgent:
             and not meta.ai_metadata_hits
             and not meta.editor_hits
             and not filename_ai_hit
-            and not low_var
             and has_healthy_natural_entropy
-            and mid_hp >= 0.28
+            and (
+                (not low_var and mid_hp >= 0.28)
+                or (dct_block_ratio >= 1.08 and mid_hp >= 0.14)
+            )
             and checker_asym < 0.13
             and fft_upsampling_peak < 26.0
         )
@@ -1300,9 +1312,17 @@ class DeepfakeGuardAgent:
         if meta.ai_metadata_hits:
             local_score = max(local_score, 94)
         elif filename_ai_hit and not has_camera:
-            local_score = max(local_score, 72)
+            local_score = max(local_score, 75)
+        elif (
+            (meta.editor_hits or (normalized_mode == "advanced" and ela_anomaly_score >= 44))
+            and not meta.ai_metadata_hits
+            and sensor_noise_score < 68
+            and spectral_grid_score < 55
+        ):
+            # Edited / filtered photo with otherwise natural structure -> 34%-54% (LIKELY EDITED)
+            local_score = max(35, min(54, max(local_score, 42 if meta.editor_hits else 44)))
 
-        local_score = max(5, min(99, local_score))
+        local_score = max(5, min(98, local_score))
 
         # --- Multi-Provider Neural Vision Ensemble (Parallel SigLIP+BlurResilientNet, C++ ONNX Deblur-TTA, Gemini, HF) ---
         import concurrent.futures

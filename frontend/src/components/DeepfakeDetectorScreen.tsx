@@ -404,9 +404,14 @@ export function DeepfakeDetectorScreen({ token, initialTab = "image" }: Deepfake
               </div>
 
               {result.forensic_summary && (
-                <p className="text-xs text-slate-700 dark:text-zinc-300 leading-relaxed rounded-xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-[#EAB308]/22 px-3.5 py-2.5">
-                  {result.forensic_summary}
-                </p>
+                <div className="rounded-xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-[#EAB308]/22 px-3.5 py-2.5 space-y-1">
+                  <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#CA8A04] dark:text-[#FACC15]">
+                    Why This Verdict (Plain-Language Forensic Reason)
+                  </span>
+                  <p className="text-xs text-slate-700 dark:text-zinc-300 leading-relaxed">
+                    {result.forensic_summary}
+                  </p>
+                </div>
               )}
 
               {/* Visual Progress Bar Gauge */}
@@ -443,7 +448,7 @@ export function DeepfakeDetectorScreen({ token, initialTab = "image" }: Deepfake
                       { label: "Noise Residual Score", val: result.forensic_metrics.sensor_noise_score },
                       { label: "ELA Consistency", val: result.forensic_metrics.ela_anomaly_score },
                       { label: "FFT Spectral Score", val: result.forensic_metrics.spectral_grid_score },
-                      { label: "Metadata / C2PA Check", val: result.forensic_metrics.provenance_score },
+                      { label: "Metadata Check", val: result.forensic_metrics.provenance_score },
                     ].map((m) => (
                       <div
                         key={m.label}
