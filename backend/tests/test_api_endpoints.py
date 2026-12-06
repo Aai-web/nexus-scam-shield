@@ -144,3 +144,18 @@ def test_register_scan_family_trends_history_and_delete_my_data(client):
     assert deleted.json()["deleted_push_subscriptions"] == 1
 
     assert client.get("/api/history", headers=headers).json() == []
+
+
+def test_database_url_normalization_for_neon_and_render():
+    from app.database import normalize_database_url
+
+    assert normalize_database_url("postgres://user:pass@ep-1.neon.tech/neondb?sslmode=require").startswith(
+        ("postgresql+psycopg://", "postgresql+psycopg2://")
+    )
+    assert normalize_database_url("Postgresql://user:pass@ep-1.neon.tech/neondb").startswith(
+        ("postgresql+psycopg://", "postgresql+psycopg2://")
+    )
+    assert normalize_database_url("postgresql://user:pass@localhost/db").startswith(
+        ("postgresql+psycopg://", "postgresql+psycopg2://")
+    )
+    assert normalize_database_url("sqlite:///./nexus.db") == "sqlite:///./nexus.db"
