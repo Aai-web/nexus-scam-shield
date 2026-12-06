@@ -76,7 +76,8 @@ class Settings(BaseSettings):
     vapid_private_key: str = ""
     vapid_email: str = "mailto:security@nexusscamshield.example"
 
-    # Gmail / SMTP Email Delivery (for Password Reset OTP)
+    # Transactional Email Delivery: Brevo HTTPS API (primary on Render) + Gmail SMTP (fallback)
+    brevo_api_key: str = ""
     smtp_host: str = "smtp.gmail.com"
     smtp_port: int = 465
     smtp_username: str = ""

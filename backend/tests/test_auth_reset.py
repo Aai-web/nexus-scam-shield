@@ -188,6 +188,7 @@ def test_email_service_reads_smtp_user_env_and_falls_back_from_465_to_587(monkey
     import smtplib
     from app.services.email_service import is_smtp_configured, send_password_reset_email
 
+    monkeypatch.delenv("BREVO_API_KEY", raising=False)
     monkeypatch.setenv("SMTP_USER", "nexus.alerts@gmail.com")
     monkeypatch.setenv("SMTP_PASSWORD", "abcd efgh ijkl mnop")
     cfg = Settings()
@@ -244,3 +245,67 @@ def test_email_service_reads_smtp_user_env_and_falls_back_from_465_to_587(monkey
     assert ("SMTP", "smtp.gmail.com", 587, 15) in calls
     assert ("starttls",) in calls
     assert ("send_message", "user@gmail.com") in calls
+
+
+def test_email_service_sends_via_brevo_https_api_when_configured(client, monkeypatch):
+    import httpx
+    import smtplib
+    from app.services.email_service import BREVO_SMTP_EMAIL_URL, is_smtp_configured
+
+    monkeypatch.setenv("BREVO_API_KEY", "xkeysib-test-secret-key")
+    monkeypatch.setenv("SMTP_USER", "ajinkyahiray12@gmail.com")
+    monkeypatch.delenv("SMTP_PASSWORD", raising=False)
+
+    cfg = Settings()
+    assert is_smtp_configured(cfg) is True
+
+    # Ensure raw smtplib is never touched when BREVO_API_KEY is active
+    def fail_smtp(*_a, **_kw):
+        raise AssertionError("Raw SMTP should not be called when BREVO_API_KEY is configured")
+
+    monkeypatch.setattr(smtplib, "SMTP_SSL", fail_smtp)
+    monkeypatch.setattr(smtplib, "SMTP", fail_smtp)
+
+    captured = []
+
+    class FakeResp:
+        status_code = 201
+        text = '{"messageId":"<brevo-msg-123>"}'
+
+    class FakeHttpxClient:
+        def __init__(self, timeout=None):
+            self.timeout = timeout
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def post(self, url, headers=None, json=None):
+            captured.append({"url": url, "headers": headers, "json": json, "timeout": self.timeout})
+            return FakeResp()
+
+    monkeypatch.setattr(httpx, "Client", FakeHttpxClient)
+
+    _register(client, "brevo.tester@gmail.com", "OldPass123!")
+    resp = client.post(
+        "/api/auth/forgot-password",
+        json={"identifier": "brevo.tester@gmail.com"},
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["smtp_configured"] is True
+    assert body["demo_code"] is None
+    assert body["dev_reset_code"] is None
+
+    assert len(captured) == 1
+    req = captured[0]
+    assert req["url"] == BREVO_SMTP_EMAIL_URL
+    assert req["headers"]["api-key"] == "xkeysib-test-secret-key"
+    assert req["headers"]["content-type"] == "application/json"
+    assert req["headers"]["accept"] == "application/json"
+    assert req["json"]["sender"] == {"name": "Nexus Scam Shield", "email": "ajinkyahiray12@gmail.com"}
+    assert req["json"]["to"] == [{"email": "brevo.tester@gmail.com"}]
+    assert req["json"]["subject"] == "Nexus Scam Shield - Password Reset Code"
+    assert "10 minutes" in req["json"]["htmlContent"]

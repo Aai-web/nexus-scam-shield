@@ -1,4 +1,4 @@
-"""SMTP email delivery service (Gmail App Password via SMTP_SSL:465 with STARTTLS:587 fallback)."""
+"""Transactional email delivery: Brevo HTTPS API (port 443) primary, Gmail SMTP secondary fallback."""
 
 from email.message import EmailMessage
 import html
@@ -6,9 +6,21 @@ import logging
 import os
 import smtplib
 
+import httpx
+
 from app.config import Settings
 
 logger = logging.getLogger("nexus.email")
+BREVO_SMTP_EMAIL_URL = "https://api.brevo.com/v3/smtp/email"
+
+
+def _effective_brevo_api_key(settings: Settings | None = None) -> str:
+    env_key = (os.getenv("BREVO_API_KEY") or "").strip()
+    if env_key:
+        return env_key
+    if settings is not None:
+        return (getattr(settings, "brevo_api_key", "") or "").strip()
+    return ""
 
 
 def _effective_smtp_host(settings: Settings | None = None) -> str:
@@ -19,22 +31,32 @@ def _effective_smtp_host(settings: Settings | None = None) -> str:
 
 
 def _effective_smtp_user(settings: Settings | None = None) -> str:
+    env_user = (os.getenv("SMTP_USER") or os.getenv("SMTP_USERNAME") or "").strip()
+    if env_user:
+        return env_user
     if settings is not None:
-        cfg_user = (settings.smtp_username or settings.smtp_user or "").strip()
-        if cfg_user:
-            return cfg_user
-    return (os.getenv("SMTP_USER") or os.getenv("SMTP_USERNAME") or "").strip()
+        return (settings.smtp_username or settings.smtp_user or "").strip()
+    return ""
 
 
 def _effective_smtp_password(settings: Settings | None = None) -> str:
+    env_pw = (os.getenv("SMTP_PASSWORD") or "").strip()
     cfg_pw = (settings.smtp_password or "").strip() if settings is not None else ""
-    raw = cfg_pw or (os.getenv("SMTP_PASSWORD") or "").strip()
+    raw = env_pw or cfg_pw
     # Google App Passwords are often copied with spaces ("abcd efgh ijkl mnop")
     return raw.replace(" ", "").strip()
 
 
+def _effective_sender_email(settings: Settings | None = None) -> str:
+    env_from = (os.getenv("SMTP_FROM_EMAIL") or "").strip()
+    cfg_from = (settings.smtp_from_email or "").strip() if settings is not None else ""
+    return (env_from or cfg_from or _effective_smtp_user(settings)).strip()
+
+
 def is_smtp_configured(settings: Settings) -> bool:
-    """Return True when SMTP host and SMTP_USER/SMTP_USERNAME + SMTP_PASSWORD are configured."""
+    """Return True when Brevo HTTPS API key + sender email OR raw SMTP credentials are configured."""
+    if _effective_brevo_api_key(settings) and _effective_sender_email(settings):
+        return True
     return bool(
         _effective_smtp_host(settings)
         and _effective_smtp_user(settings)
@@ -49,20 +71,11 @@ def send_password_reset_email(
     settings: Settings,
     expires_minutes: int = 10,
 ) -> None:
-    """Send a 6-digit password reset code via Gmail SMTP_SSL (465) with STARTTLS (587) fallback."""
-    username = _effective_smtp_user(settings)
-    smtp_secret = _effective_smtp_password(settings)
-    host = _effective_smtp_host(settings)
-    sender_email = (settings.smtp_from_email or os.getenv("SMTP_FROM_EMAIL") or username).strip()
-    sender_name = (settings.smtp_from_name or "Nexus Scam Shield Security").strip()
+    """Send a 6-digit password reset code via Brevo HTTPS API (primary) or Gmail SMTP fallback."""
+    sender_email = _effective_sender_email(settings)
     clean_code = str(code).strip()
-
-    msg = EmailMessage()
-    msg["Subject"] = f"Nexus Scam Shield Password Reset Code: {clean_code}"
-    msg["From"] = f"{sender_name} <{sender_email}>"
-    msg["To"] = recipient_email
-
     safe_name = (display_name or "User").strip()
+
     plain_body = (
         f"Hello {safe_name},\n\n"
         f"We received a request to reset your Nexus Scam Shield password.\n\n"
@@ -71,7 +84,6 @@ def send_password_reset_email(
         f"If you did not request a password reset, you can safely ignore this email.\n\n"
         f"— Nexus Scam Shield Security"
     )
-    msg.set_content(plain_body)
 
     escaped_name = html.escape(safe_name)
     html_body = f"""
@@ -90,9 +102,60 @@ def send_password_reset_email(
       </p>
     </div>
     """
+
+    # Primary: Brevo HTTPS Transactional Email API (port 443 — bypasses Render SMTP blocks)
+    brevo_api_key = _effective_brevo_api_key(settings)
+    if brevo_api_key:
+        if not sender_email:
+            raise RuntimeError("BREVO_API_KEY is set but SMTP_USER / SMTP_FROM_EMAIL sender address is missing.")
+        headers = {
+            "api-key": brevo_api_key,
+            "content-type": "application/json",
+            "accept": "application/json",
+        }
+        payload = {
+            "sender": {"name": "Nexus Scam Shield", "email": sender_email},
+            "to": [{"email": recipient_email}],
+            "subject": "Nexus Scam Shield - Password Reset Code",
+            "htmlContent": html_body,
+            "textContent": plain_body,
+        }
+        try:
+            with httpx.Client(timeout=15.0) as client:
+                resp = client.post(BREVO_SMTP_EMAIL_URL, headers=headers, json=payload)
+            if 200 <= resp.status_code < 300:
+                logger.info(
+                    "Brevo HTTPS email sent to %s from %s (status=%s, response=%s)",
+                    recipient_email,
+                    sender_email,
+                    resp.status_code,
+                    resp.text[:300],
+                )
+                return
+            logger.error(
+                "Brevo HTTPS API rejected reset email for %s (status=%s, body=%s)",
+                recipient_email,
+                resp.status_code,
+                resp.text[:500],
+            )
+            raise RuntimeError(f"Brevo API delivery failed ({resp.status_code}): {resp.text[:300]}")
+        except Exception as brevo_exc:
+            logger.error("Brevo HTTPS API error sending reset email to %s: %s", recipient_email, brevo_exc)
+            raise
+
+    # Secondary fallback only when BREVO_API_KEY is not set: Gmail SMTP_SSL:465 -> STARTTLS:587
+    username = _effective_smtp_user(settings)
+    smtp_secret = _effective_smtp_password(settings)
+    host = _effective_smtp_host(settings)
+    sender_name = (settings.smtp_from_name or "Nexus Scam Shield").strip()
+
+    msg = EmailMessage()
+    msg["Subject"] = "Nexus Scam Shield - Password Reset Code"
+    msg["From"] = f"{sender_name} <{sender_email}>"
+    msg["To"] = recipient_email
+    msg.set_content(plain_body)
     msg.add_alternative(html_body, subtype="html")
 
-    # Primary: Gmail SMTP_SSL on port 465 (fast fail after 15s); Fallback: STARTTLS on port 587
     try:
         with smtplib.SMTP_SSL(host, 465, timeout=15) as server:
             server.login(username, smtp_secret)
