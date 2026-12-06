@@ -48,8 +48,22 @@ export function AuthPage({
   const [devResetCode, setDevResetCode] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+
+  async function handleDemoLogin() {
+    setError(null);
+    setDemoLoading(true);
+    try {
+      const res = await api.demoLogin();
+      onAuthSuccess(res.access_token, res.user);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Demo access failed. Please try again.");
+    } finally {
+      setDemoLoading(false);
+    }
+  }
 
   useEffect(() => {
     setMode(initialMode);
@@ -478,7 +492,7 @@ export function AuthPage({
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || demoLoading}
               className="w-full py-3 rounded-xl bg-[#EAB308] hover:bg-[#CA8A04] text-[#0F0C0A] font-extrabold text-sm tracking-tight disabled:opacity-60 disabled:cursor-not-allowed transition cyber-glow-btn cursor-pointer"
             >
               {loading
@@ -491,6 +505,17 @@ export function AuthPage({
                 ? "Send 6-Digit Reset Code"
                 : "Reset Password & Sign In"}
             </button>
+
+            {(mode === "login" || mode === "register") && (
+              <button
+                type="button"
+                onClick={handleDemoLogin}
+                disabled={loading || demoLoading}
+                className="w-full py-2.5 px-4 rounded-xl bg-[#241D18] hover:bg-[#EAB308]/15 border border-[#EAB308]/55 text-[#FDE68A] hover:text-[#FACC15] font-bold text-sm tracking-tight disabled:opacity-60 disabled:cursor-not-allowed transition cursor-pointer"
+              >
+                {demoLoading ? "Launching Judge Demo..." : "⚡ Quick Demo Access (1-Click Login)"}
+              </button>
+            )}
           </form>
 
           {/* Footer Navigation Links for Forgot / Reset */}

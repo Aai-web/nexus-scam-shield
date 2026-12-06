@@ -159,3 +159,35 @@ def test_database_url_normalization_for_neon_and_render():
         ("postgresql+psycopg://", "postgresql+psycopg2://")
     )
     assert normalize_database_url("sqlite:///./nexus.db") == "sqlite:///./nexus.db"
+
+
+def test_judge_demo_login_auto_provisions_in_production(client, monkeypatch):
+    from app.config import Settings
+
+    prod_settings = Settings(
+        environment="production",
+        jwt_secret="x" * 40,
+        telemetry_salt="y" * 24,
+        admin_api_key="z" * 32,
+        clone_internal_key="w" * 32,
+        allow_demo_login=False,
+    )
+    monkeypatch.setattr("app.api.routes.get_settings", lambda: prod_settings)
+
+    res = client.post("/api/auth/demo-login")
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["access_token"]
+    assert body["user"]["identifier"] == "demo@nexusshield.ai"
+    assert body["user"]["display_name"] == "Judge Demo"
+    assert body["user"]["consent_accepted"] is True
+    assert body["user"]["is_demo"] is True
+
+    # Token immediately grants access to authenticated routes & idempotently reuses user
+    me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {body['access_token']}"})
+    assert me.status_code == 200
+    assert me.json()["identifier"] == "demo@nexusshield.ai"
+
+    res2 = client.post("/api/auth/demo-login")
+    assert res2.status_code == 200
+    assert res2.json()["user"]["id"] == body["user"]["id"]

@@ -7,6 +7,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.agents.brand_radar import (
@@ -511,6 +512,49 @@ def demo_login(db: Session = Depends(get_db)):
         db.add(user)
         db.commit()
         db.refresh(user)
+    token = create_access_token(user.id, user.identifier, role=user.role)
+    return AuthResponse(access_token=token, user=_user_profile(user))
+
+
+@router.post(
+    "/auth/demo-login",
+    response_model=AuthResponse,
+    dependencies=[Depends(enforce_auth_rate_limit)],
+    tags=["Auth"],
+)
+def judge_demo_login(db: Session = Depends(get_db)):
+    """1-click Judge / Demo access: finds or provisions demo@nexusshield.ai on fresh DBs and returns a JWT."""
+    demo_ident = "demo@nexusshield.ai"
+    user = db.query(User).filter(func.lower(User.identifier) == demo_ident).first()
+    if not user:
+        user = User(
+            identifier=demo_ident,
+            identifier_type="email",
+            display_name="Judge Demo",
+            role="user",
+            password_hash=hash_password(secrets.token_urlsafe(24)),
+            preferred_language="en",
+            consent_accepted=True,
+            consent_at=datetime.now(timezone.utc),
+            store_raw_opt_in=False,
+            is_demo=True,
+        )
+        db.add(user)
+        try:
+            db.commit()
+            db.refresh(user)
+        except IntegrityError:
+            db.rollback()
+            user = db.query(User).filter(func.lower(User.identifier) == demo_ident).first()
+            if not user:
+                raise
+    elif not user.consent_accepted:
+        user.consent_accepted = True
+        if user.consent_at is None:
+            user.consent_at = datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(user)
+
     token = create_access_token(user.id, user.identifier, role=user.role)
     return AuthResponse(access_token=token, user=_user_profile(user))
 

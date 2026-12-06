@@ -42,7 +42,8 @@ const API_BASE = (
 const CLOUD_COLDSTART_TIMEOUT_MS = 6000;
 
 function apiUrl(path: string): string {
-  return `${API_BASE}${path}`;
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return `${API_BASE}${normalizedPath}`;
 }
 
 async function request<T>(
@@ -57,7 +58,17 @@ async function request<T>(
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
-  const res = await fetch(apiUrl(path), { ...options, headers });
+  let res: Response;
+  try {
+    res = await fetch(apiUrl(path), { ...options, headers });
+  } catch (err) {
+    if (err instanceof TypeError || /failed to fetch|network/i.test(String(err))) {
+      throw new Error(
+        `Unable to reach Nexus backend API (${API_BASE || "Vite /api proxy -> http://127.0.0.1:8000"}). Ensure the backend server is running.`
+      );
+    }
+    throw err;
+  }
   if (!res.ok) {
     let msg = `Request failed (${res.status})`;
     try {
@@ -142,6 +153,10 @@ export const api = {
     request<AuthResponse>("/api/auth/login", {
       method: "POST",
       body: JSON.stringify({ identifier, password }),
+    }),
+  demoLogin: () =>
+    request<AuthResponse>("/api/auth/demo-login", {
+      method: "POST",
     }),
   forgotPassword: (identifier: string) =>
     request<{
