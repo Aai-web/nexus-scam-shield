@@ -78,7 +78,7 @@ class Settings(BaseSettings):
 
     # Gmail / SMTP Email Delivery (for Password Reset OTP)
     smtp_host: str = "smtp.gmail.com"
-    smtp_port: int = 587
+    smtp_port: int = 465
     smtp_username: str = ""
     smtp_user: str = ""
     smtp_password: str = ""

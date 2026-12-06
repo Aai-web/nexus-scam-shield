@@ -182,3 +182,65 @@ def test_forgot_password_blocks_reserved_admin_and_uses_demo_code_fallback_in_pr
     )
     assert reset_ok.status_code == 200, reset_ok.text
     assert reset_ok.json()["access_token"]
+
+
+def test_email_service_reads_smtp_user_env_and_falls_back_from_465_to_587(monkeypatch):
+    import smtplib
+    from app.services.email_service import is_smtp_configured, send_password_reset_email
+
+    monkeypatch.setenv("SMTP_USER", "nexus.alerts@gmail.com")
+    monkeypatch.setenv("SMTP_PASSWORD", "abcd efgh ijkl mnop")
+    cfg = Settings()
+    assert is_smtp_configured(cfg) is True
+
+    calls = []
+
+    class FailSSL:
+        def __init__(self, host, port, timeout=None):
+            calls.append(("SMTP_SSL", host, port, timeout))
+            raise OSError("Port 465 blocked")
+
+    class FakeStartTLS:
+        def __init__(self, host, port, timeout=None):
+            self.host = host
+            self.port = port
+            calls.append(("SMTP", host, port, timeout))
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def ehlo(self):
+            calls.append(("ehlo",))
+
+        def starttls(self):
+            calls.append(("starttls",))
+
+        def login(self, user, secret):
+            assert user == "nexus.alerts@gmail.com"
+            assert secret == "abcdefghijklmnop"
+            calls.append(("login",))
+
+        def send_message(self, msg):
+            plain_part = msg.get_body(preferencelist=("plain",)).get_content()
+            html_part = msg.get_body(preferencelist=("html",)).get_content()
+            assert "123456" in plain_part and "10 minutes" in plain_part
+            assert "123456" in html_part and "10 minutes" in html_part
+            calls.append(("send_message", msg["To"]))
+
+    monkeypatch.setattr(smtplib, "SMTP_SSL", FailSSL)
+    monkeypatch.setattr(smtplib, "SMTP", FakeStartTLS)
+
+    send_password_reset_email(
+        recipient_email="user@gmail.com",
+        code="123456",
+        display_name="Asha",
+        settings=cfg,
+        expires_minutes=10,
+    )
+    assert ("SMTP_SSL", "smtp.gmail.com", 465, 15) in calls
+    assert ("SMTP", "smtp.gmail.com", 587, 15) in calls
+    assert ("starttls",) in calls
+    assert ("send_message", "user@gmail.com") in calls
