@@ -13,6 +13,7 @@ import threading
 import time
 
 import httpx
+import numpy as np
 from PIL import ExifTags, Image, ImageChops
 
 from app.config import get_settings
@@ -177,116 +178,210 @@ def _native_sample_crops(img: Image.Image, crop_size: int = 160) -> list[Image.I
     return crops
 
 
-def _compute_ela_metrics(crop: Image.Image) -> tuple[float, float]:
-    """Compute Error Level Analysis (ELA) spatial spike ratio & CV across a 4x4 grid."""
+def _compute_ela_metrics(crop: Image.Image) -> tuple[float, float, float]:
+    """Compute Error Level Analysis (ELA) spatial spike ratio, CV, and mean across a 4x4 grid."""
     w, h = crop.size
     if w < 32 or h < 32:
-        return 1.0, 0.0
+        return 1.0, 0.0, 0.0
 
     buf = io.BytesIO()
     crop.save(buf, format="JPEG", quality=90)
     buf.seek(0)
     with Image.open(buf) as recomp:
-        diff = ImageChops.difference(crop, recomp.convert("RGB"))
+        diff_arr = np.abs(
+            np.asarray(crop, dtype=np.float32) - np.asarray(recomp.convert("RGB"), dtype=np.float32)
+        )
 
-    raw = diff.tobytes()
     cell_w = max(1, w // 4)
     cell_h = max(1, h // 4)
     cell_means: list[float] = []
-
     for gy in range(4):
+        y0, y1 = gy * cell_h, min(h, (gy + 1) * cell_h)
         for gx in range(4):
-            y0, y1 = gy * cell_h, min(h, (gy + 1) * cell_h)
             x0, x1 = gx * cell_w, min(w, (gx + 1) * cell_w)
-            acc = 0
-            cnt = 0
-            for y in range(y0, y1):
-                row_off = y * w * 3
-                for x in range(x0, x1):
-                    idx = row_off + x * 3
-                    acc += raw[idx] + raw[idx + 1] + raw[idx + 2]
-                    cnt += 3
-            cell_means.append(acc / max(1, cnt))
+            cell_means.append(float(np.mean(diff_arr[y0:y1, x0:x1])))
 
     med = statistics.median(cell_means)
     mean_v = sum(cell_means) / max(1, len(cell_means))
     std_v = statistics.pstdev(cell_means) if len(cell_means) > 1 else 0.0
     spike_ratio = max(cell_means) / max(0.45, med)
     cv = std_v / max(0.45, mean_v)
-    return spike_ratio, cv
+    return spike_ratio, cv, mean_v
+
+
+def _compute_dct_and_fft_metrics(img: Image.Image) -> dict[str, float]:
+    """Measure 8x8 JPEG DCT block consistency, 2D FFT radial spectrum decay, upsampling peaks & patch entropy."""
+    rgb = img.convert("RGB")
+    w, h = rgb.size
+    side = min(256, w, h)
+    if side < 32:
+        return {
+            "dct_block_ratio": 1.0,
+            "texture_entropy": 2.0,
+            "patch_std_median": 2.0,
+            "fft_hf_ratio": 0.05,
+            "fft_mid_ratio": 0.15,
+            "fft_upsampling_peak": 2.0,
+        }
+
+    cx, cy = max(0, (w - side) // 2), max(0, (h - side) // 2)
+    patch = np.asarray(rgb.crop((cx, cy, cx + side, cy + side)), dtype=np.float32)
+    gray = 0.299 * patch[:, :, 0] + 0.587 * patch[:, :, 1] + 0.114 * patch[:, :, 2]
+
+    # 1. JPEG 8x8 DCT grid boundary vs interior step consistency
+    dx = np.abs(np.diff(gray, axis=1))
+    dy = np.abs(np.diff(gray, axis=0))
+    cols = np.arange(dx.shape[1])
+    rows = np.arange(dy.shape[0])
+    b_mask_x = (cols % 8) == 7
+    b_mask_y = (rows % 8) == 7
+    b_vals = []
+    i_vals = []
+    if np.any(b_mask_x) and np.any(~b_mask_x):
+        b_vals.append(float(np.mean(dx[:, b_mask_x])))
+        i_vals.append(float(np.mean(dx[:, ~b_mask_x])))
+    if np.any(b_mask_y) and np.any(~b_mask_y):
+        b_vals.append(float(np.mean(dy[b_mask_y, :])))
+        i_vals.append(float(np.mean(dy[~b_mask_y, :])))
+    dct_block_ratio = (sum(b_vals) / max(1, len(b_vals))) / max(0.25, sum(i_vals) / max(1, len(i_vals))) if b_vals else 1.0
+
+    # 2. Local Patch Variance & Shannon Texture Entropy (0..6 bits)
+    hist, _ = np.histogram(np.clip(gray, 0, 255), bins=64, range=(0, 256))
+    probs = hist.astype(np.float64) / max(1, int(hist.sum()))
+    nz = probs[probs > 0]
+    texture_entropy = float(-np.sum(nz * np.log2(nz)))
+
+    bh = (side // 16) * 16
+    if bh >= 32:
+        blocks = gray[:bh, :bh].reshape(bh // 16, 16, bh // 16, 16).swapaxes(1, 2).reshape(-1, 256)
+        patch_stds = np.std(blocks, axis=1)
+        patch_std_median = float(np.median(patch_stds))
+    else:
+        patch_std_median = float(np.std(gray))
+
+    # 3. 2D FFT Radial Power Spectrum & Upsampling Peak Detection
+    g_zm = gray - float(np.mean(gray))
+    win_y = np.hanning(side)[:, None]
+    win_x = np.hanning(side)[None, :]
+    spec = np.abs(np.fft.fftshift(np.fft.fft2(g_zm * (win_y * win_x)))) ** 2
+    yy, xx = np.ogrid[:side, :side]
+    rad = np.sqrt((yy - side / 2.0) ** 2 + (xx - side / 2.0) ** 2)
+    r_max = side / 2.0
+
+    low_mask = (rad >= 2.0) & (rad < 0.22 * r_max)
+    mid_mask = (rad >= 0.22 * r_max) & (rad < 0.55 * r_max)
+    high_mask = (rad >= 0.55 * r_max) & (rad < 0.94 * r_max)
+
+    low_e = float(np.mean(spec[low_mask])) if np.any(low_mask) else 1.0
+    mid_e = float(np.mean(spec[mid_mask])) if np.any(mid_mask) else 0.0
+    high_e = float(np.mean(spec[high_mask])) if np.any(high_mask) else 0.0
+
+    fft_mid_ratio = mid_e / max(1e-3, low_e)
+    fft_hf_ratio = high_e / max(1e-3, low_e)
+
+    # Exclude horizontal/vertical DC axes and JPEG 8x8 DCT grid harmonics when measuring neural upsampling spikes
+    dy_c = np.abs(yy - side / 2.0)
+    dx_c = np.abs(xx - side / 2.0)
+    non_axis = (dy_c > 3.0) & (dx_c > 3.0)
+    dct_step = max(8, side // 8)
+    non_dct_harmonic = ((dy_c % dct_step) > 2.5) & ((dx_c % dct_step) > 2.5)
+    outer_mask = (rad >= 0.42 * r_max) & non_axis & (non_dct_harmonic if dct_block_ratio >= 1.10 else True)
+    outer_vals = spec[outer_mask]
+    if outer_vals.size >= 16:
+        outer_mean = float(np.mean(outer_vals))
+        outer_p995 = float(np.percentile(outer_vals, 99.5))
+        fft_upsampling_peak = outer_p995 / max(1e-3, outer_mean)
+    else:
+        fft_upsampling_peak = 2.0
+
+    return {
+        "dct_block_ratio": round(dct_block_ratio, 3),
+        "texture_entropy": round(texture_entropy, 3),
+        "patch_std_median": round(patch_std_median, 3),
+        "fft_hf_ratio": round(fft_hf_ratio, 5),
+        "fft_mid_ratio": round(fft_mid_ratio, 5),
+        "fft_upsampling_peak": round(fft_upsampling_peak, 2),
+    }
 
 
 def _compute_advanced_forensics(img: Image.Image) -> dict[str, float]:
-    """Analyze 5 native 1:1 pixel zones for Poisson sensor grain, spectral roll-off, ELA, and 2x2 GAN parity."""
+    """Vectorized 5-zone 1:1 sensor noise, ELA, JPEG DCT block, 2D FFT spectral, and entropy forensics."""
     crops = _native_sample_crops(img, 160)
-    mid_hp_vals: list[float] = []
-    bright_hp_vals: list[float] = []
-    chroma_diffs: list[float] = []
-    edge_count = 0
+    mid_hp_chunks: list[np.ndarray] = []
+    bright_hp_chunks: list[np.ndarray] = []
+    chroma_chunks: list[np.ndarray] = []
     total_interior = 0
+    edge_count = 0
     clipped = 0
     oversat = 0
-    even_hp_acc = 0.0
+    even_acc = 0.0
     even_cnt = 0
-    odd_hp_acc = 0.0
+    odd_acc = 0.0
     odd_cnt = 0
-    step1_acc = 0.0
-    step2_acc = 0.0
+    s1_acc = 0.0
+    s2_acc = 0.0
     rolloff_cnt = 0
 
     for crop in crops:
-        w, h = crop.size
+        arr = np.asarray(crop, dtype=np.float32)
+        h, w, _ = arr.shape
         if w < 16 or h < 16:
             continue
-        raw = crop.tobytes()
-        for y in range(1, h - 1):
-            row = y * w * 3
-            up = (y - 1) * w * 3
-            dn = (y + 1) * w * 3
-            for x in range(1, w - 1):
-                idx = row + x * 3
-                r, g, b = raw[idx], raw[idx + 1], raw[idx + 2]
-                luma = (r * 299 + g * 587 + b * 114) / 1000.0
 
-                if (r >= 253 and g >= 253 and b >= 253) or (r <= 2 and g <= 2 and b <= 2):
-                    clipped += 1
-                if (max(r, g, b) - min(r, g, b)) >= 140 and max(r, g, b) >= 175:
-                    oversat += 1
+        c = arr[1:-1, 1:-1]
+        r, g, b = c[:, :, 0], c[:, :, 1], c[:, :, 2]
+        luma = (r * 299.0 + g * 587.0 + b * 114.0) / 1000.0
+        total_interior += int(r.size)
 
-                gx_r = abs(r - raw[idx + 3]) + abs(r - raw[idx - 3])
-                gy_r = abs(r - raw[up + x * 3]) + abs(r - raw[dn + x * 3])
-                grad = (gx_r + gy_r) * 0.25
-                total_interior += 1
-                if grad >= 12.0:
-                    edge_count += 1
+        clipped += int(np.sum(((r >= 253) & (g >= 253) & (b >= 253)) | ((r <= 2) & (g <= 2) & (b <= 2))))
+        rgb_max = np.maximum(np.maximum(r, g), b)
+        rgb_min = np.minimum(np.minimum(r, g), b)
+        oversat += int(np.sum(((rgb_max - rgb_min) >= 140.0) & (rgb_max >= 175.0)))
 
-                hp_r = r - 0.25 * (raw[idx - 3] + raw[idx + 3] + raw[up + x * 3] + raw[dn + x * 3])
-                hp_g = g - 0.25 * (raw[idx - 2] + raw[idx + 4] + raw[up + x * 3 + 1] + raw[dn + x * 3 + 1])
-                hp_b = b - 0.25 * (raw[idx - 1] + raw[idx + 5] + raw[up + x * 3 + 2] + raw[dn + x * 3 + 2])
-                hp_mag = (abs(hp_r) + abs(hp_g) + abs(hp_b)) / 3.0
+        gx_r = np.abs(r - arr[1:-1, 2:, 0]) + np.abs(r - arr[1:-1, :-2, 0])
+        gy_r = np.abs(r - arr[2:, 1:-1, 0]) + np.abs(r - arr[:-2, 1:-1, 0])
+        grad = (gx_r + gy_r) * 0.25
+        edge_count += int(np.sum(grad >= 12.0))
 
-                if (x + y) % 2 == 0:
-                    even_hp_acc += hp_mag
-                    even_cnt += 1
-                else:
-                    odd_hp_acc += hp_mag
-                    odd_cnt += 1
+        hp_rgb = c - 0.25 * (arr[1:-1, :-2] + arr[1:-1, 2:] + arr[:-2, 1:-1] + arr[2:, 1:-1])
+        hp_mag = (np.abs(hp_rgb[:, :, 0]) + np.abs(hp_rgb[:, :, 1]) + np.abs(hp_rgb[:, :, 2])) / 3.0
 
-                # Inspect interior pixels isolated from sharp object edges (+/-2px margin avoids JPEG DCT ringing)
-                if 8.0 <= luma <= 245.0 and grad < 5.5 and 2 <= x < w - 2 and 2 <= y < h - 2:
-                    far_gx = abs(raw[idx] - raw[idx + 6]) + abs(raw[idx] - raw[idx - 6])
-                    far_gy = abs(raw[idx] - raw[(y - 2) * w * 3 + x * 3]) + abs(
-                        raw[idx] - raw[(y + 2) * w * 3 + x * 3]
-                    )
-                    if (far_gx + far_gy) * 0.25 < 6.5:
-                        mid_hp_vals.append(hp_mag)
-                        chroma_diffs.append(hp_r - hp_g)
-                        if luma >= 120.0:
-                            bright_hp_vals.append(hp_mag)
-                        # Measure 1px vs 2px micro-grain roll-off inside smooth regions
-                        step1_acc += abs(g - raw[idx + 4])
-                        step2_acc += abs(g - raw[idx + 7])
-                        rolloff_cnt += 1
+        yy, xx = np.ogrid[1 : h - 1, 1 : w - 1]
+        even_mask = ((yy + xx) % 2) == 0
+        even_acc += float(np.sum(hp_mag[even_mask]))
+        even_cnt += int(np.sum(even_mask))
+        odd_acc += float(np.sum(hp_mag[~even_mask]))
+        odd_cnt += int(np.sum(~even_mask))
+
+        # Interior smooth mask (border margin >= 2px avoids out-of-bounds & JPEG edge ringing)
+        if w >= 6 and h >= 6:
+            c2 = c[1:-1, 1:-1]
+            r2 = c2[:, :, 0]
+            g2 = c2[:, :, 1]
+            l2 = luma[1:-1, 1:-1]
+            gr2 = grad[1:-1, 1:-1]
+            far_gx = np.abs(r2 - arr[2:-2, 4:, 0]) + np.abs(r2 - arr[2:-2, :-4, 0])
+            far_gy = np.abs(r2 - arr[:-4, 2:-2, 0]) + np.abs(r2 - arr[4:, 2:-2, 0])
+            far_grad = (far_gx + far_gy) * 0.25
+            smooth = (l2 >= 8.0) & (l2 <= 245.0) & (gr2 < 5.5) & (far_grad < 6.5)
+
+            if np.any(smooth):
+                hp2 = hp_mag[1:-1, 1:-1]
+                hp_rgb2 = hp_rgb[1:-1, 1:-1]
+                mid_hp_chunks.append(hp2[smooth])
+                chroma_chunks.append((hp_rgb2[:, :, 0] - hp_rgb2[:, :, 1])[smooth])
+                bright_mask = smooth & (l2 >= 120.0)
+                if np.any(bright_mask):
+                    bright_hp_chunks.append(hp2[bright_mask])
+
+                # 1px vs 2px step micro-grain roll-off inside smooth regions
+                s1 = np.abs(g2 - arr[2:-2, 3:-1, 1])
+                s2 = np.abs(g2 - arr[2:-2, 4:, 1])
+                s1_acc += float(np.sum(s1[smooth]))
+                s2_acc += float(np.sum(s2[smooth]))
+                rolloff_cnt += int(np.sum(smooth))
+
+    fft_dct = _compute_dct_and_fft_metrics(img)
 
     if total_interior == 0:
         return {
@@ -298,27 +393,33 @@ def _compute_advanced_forensics(img: Image.Image) -> dict[str, float]:
             "checkerboard_asym": 0.0,
             "ela_spike_ratio": 1.0,
             "ela_cv": 0.1,
+            "ela_mean": 1.0,
             "clip_ratio": 0.0,
             "oversaturated_ratio": 0.0,
             "low_variance": 0.0,
             "smooth_sample_count": 0.0,
+            **fft_dct,
         }
 
-    sample_count = len(mid_hp_vals)
-    mid_hp_mean = statistics.median(mid_hp_vals) if sample_count >= 16 else 0.9
-    bright_hp_mean = statistics.median(bright_hp_vals) if len(bright_hp_vals) >= 16 else mid_hp_mean
-    chroma_diff_std = statistics.pstdev(chroma_diffs) if sample_count >= 16 else 0.5
+    mid_all = np.concatenate(mid_hp_chunks) if mid_hp_chunks else np.empty(0, dtype=np.float32)
+    chroma_all = np.concatenate(chroma_chunks) if chroma_chunks else np.empty(0, dtype=np.float32)
+    bright_all = np.concatenate(bright_hp_chunks) if bright_hp_chunks else np.empty(0, dtype=np.float32)
+
+    sample_count = int(mid_all.size)
+    mid_hp_mean = float(np.median(mid_all)) if sample_count >= 16 else 0.9
+    bright_hp_mean = float(np.median(bright_all)) if bright_all.size >= 16 else mid_hp_mean
+    chroma_diff_std = float(np.std(chroma_all)) if sample_count >= 16 else 0.5
     edge_ratio = edge_count / max(1, total_interior)
 
-    s1_mean = step1_acc / max(1, rolloff_cnt)
-    s2_mean = step2_acc / max(1, rolloff_cnt)
+    s1_mean = s1_acc / max(1, rolloff_cnt)
+    s2_mean = s2_acc / max(1, rolloff_cnt)
     hf_rolloff_ratio = (s2_mean / max(0.35, s1_mean)) if rolloff_cnt >= 32 else 1.4
 
-    even_mean = even_hp_acc / max(1, even_cnt)
-    odd_mean = odd_hp_acc / max(1, odd_cnt)
+    even_mean = even_acc / max(1, even_cnt)
+    odd_mean = odd_acc / max(1, odd_cnt)
     checkerboard_asym = abs(even_mean - odd_mean) / max(0.35, 0.5 * (even_mean + odd_mean))
 
-    ela_spike_ratio, ela_cv = _compute_ela_metrics(crops[0])
+    ela_spike_ratio, ela_cv, ela_mean = _compute_ela_metrics(crops[0])
 
     return {
         "midtone_hp_mean": mid_hp_mean,
@@ -329,10 +430,12 @@ def _compute_advanced_forensics(img: Image.Image) -> dict[str, float]:
         "checkerboard_asym": checkerboard_asym,
         "ela_spike_ratio": ela_spike_ratio,
         "ela_cv": ela_cv,
+        "ela_mean": ela_mean,
         "clip_ratio": clipped / max(1, total_interior),
         "oversaturated_ratio": oversat / max(1, total_interior),
         "low_variance": 1.0 if sample_count >= 80 and mid_hp_mean < 0.30 else 0.0,
         "smooth_sample_count": float(sample_count),
+        **fft_dct,
     }
 
 
@@ -1031,29 +1134,49 @@ class DeepfakeGuardAgent:
             optical_note = " + lens/ISO EXIF" if has_optical_exif else ""
             breakdown.append(f"Hardware camera EXIF verified ({cam_label}{optical_note}); strong authentic capture indicator.")
         elif meta.editor_hits:
-            provenance_score = 58
+            provenance_score = 52
             breakdown.append(f"Image editing software marker detected ({', '.join(meta.editor_hits[:3])}).")
         elif not meta.has_exif:
-            provenance_score = 16
-            breakdown.append("EXIF metadata stripped (common on messaging/social apps; evaluated via pixel forensics).")
+            # Never penalize missing EXIF alone — WhatsApp/messaging & social platforms always strip EXIF
+            provenance_score = 10
+            breakdown.append("EXIF metadata stripped (neutral on WhatsApp/social media; verified via pixel & spectral forensics).")
         else:
-            provenance_score = 32
-            breakdown.append("EXIF header present without camera hardware Make/Model fields.")
+            provenance_score = 18
+            breakdown.append("Basic container metadata present without camera Make/Model fields (treated neutrally).")
 
-        # --- Sub-score 2: 5-Zone 1:1 Native Sensor Noise, Poisson Scaling & Spectral Roll-off (0-100) ---
+        # --- Sub-score 2: 5-Zone Sensor Noise, JPEG 8x8 DCT Compression Normalization & Texture Entropy (0-100) ---
         mid_hp = stats["midtone_hp_mean"]
         bright_hp = stats["bright_hp_mean"]
         chroma_std = stats["chroma_diff_std"]
         edge_ratio = stats["edge_ratio"]
         hf_rolloff = stats["hf_rolloff_ratio"]
         low_var = stats["low_variance"] > 0.5
+        dct_block_ratio = stats.get("dct_block_ratio", 1.0)
+        texture_entropy = stats.get("texture_entropy", 2.0)
+        patch_std_median = stats.get("patch_std_median", 2.0)
+        fft_hf_ratio = stats.get("fft_hf_ratio", 0.05)
+        fft_upsampling_peak = stats.get("fft_upsampling_peak", 2.0)
+        checker_asym = stats["checkerboard_asym"]
+
+        has_healthy_natural_entropy = (texture_entropy >= 2.75 and patch_std_median >= 2.15)
+        looks_like_real_compressed_photo = (
+            meta.image_format == "JPEG"
+            and not meta.ai_metadata_hits
+            and not meta.editor_hits
+            and not filename_ai_hit
+            and not low_var
+            and has_healthy_natural_entropy
+            and mid_hp >= 0.28
+            and checker_asym < 0.13
+            and fft_upsampling_peak < 26.0
+        )
 
         has_optical_grain = (
             not low_var
             and mid_hp >= 0.92
             and chroma_std >= 0.32
-            and not (edge_ratio >= 0.06 and mid_hp < 1.15)
-            and not (hf_rolloff >= 1.95 and bright_hp < 1.10)
+            and not (edge_ratio >= 0.06 and mid_hp < 1.15 and not looks_like_real_compressed_photo)
+            and not (hf_rolloff >= 1.95 and bright_hp < 1.10 and not looks_like_real_compressed_photo)
         )
 
         if has_camera and has_optical_grain:
@@ -1062,27 +1185,33 @@ class DeepfakeGuardAgent:
                 f"Natural optical Bayer shot noise preserved across mid-tones (residual={mid_hp:.2f}, RGB variance={chroma_std:.2f})."
             )
         elif has_camera and not meta.ai_metadata_hits and not meta.editor_hits:
-            sensor_noise_score = 16 if has_optical_exif else 24
+            sensor_noise_score = 16 if has_optical_exif else 22
             breakdown.append(
                 f"Verified camera EXIF with smartphone HDR/noise reduction (residual={mid_hp:.2f}); consistent with real mobile capture."
             )
-        elif low_var:
-            sensor_noise_score = 82 if not has_camera else 28
+        elif looks_like_real_compressed_photo:
+            sensor_noise_score = 14
             breakdown.append(
-                "Interior surfaces show near-zero optical camera shot noise (synthetic diffusion/AI smoothness)."
+                f"Natural social/WhatsApp JPEG quantization preserved with rich real texture entropy ({texture_entropy:.2f} bits, "
+                f"8x8 DCT grid={dct_block_ratio:.2f}x, residual={mid_hp:.2f})."
             )
-        elif edge_ratio >= 0.06 and mid_hp < 1.15:
+        elif low_var and not (has_healthy_natural_entropy and dct_block_ratio >= 1.08 and meta.image_format == "JPEG"):
+            sensor_noise_score = 84 if not has_camera else 28
+            breakdown.append(
+                f"Interior surfaces show near-zero optical camera shot noise (residual={mid_hp:.2f}, entropy={texture_entropy:.2f} bits) — synthetic diffusion smoothness."
+            )
+        elif edge_ratio >= 0.06 and mid_hp < 1.15 and not has_healthy_natural_entropy:
             sensor_noise_score = 80
             breakdown.append(
                 f"Crisp edges ({edge_ratio * 100:.1f}%) paired with unnaturally denoised surfaces (residual={mid_hp:.2f}, chroma_std={chroma_std:.2f}) — diffusion signature."
             )
-        elif hf_rolloff >= 1.95 and bright_hp < 1.10 and not has_camera:
+        elif hf_rolloff >= 1.95 and bright_hp < 1.10 and not has_camera and not has_healthy_natural_entropy:
             sensor_noise_score = 72
             breakdown.append(
                 f"Missing 1px photon shot noise in bright regions (roll-off={hf_rolloff:.2f}, bright_residual={bright_hp:.2f}) consistent with AI denoising."
             )
-        elif chroma_std < 0.30 and not has_camera:
-            sensor_noise_score = 72
+        elif chroma_std < 0.25 and not has_camera and not has_healthy_natural_entropy:
+            sensor_noise_score = 68
             breakdown.append(
                 f"Tight RGB channel residual correlation (chroma_std={chroma_std:.2f}, residual={mid_hp:.2f}) consistent with latent VAE decoding."
             )
@@ -1092,12 +1221,12 @@ class DeepfakeGuardAgent:
                 f"Natural RGB camera micro-grain preserved across mid-tones (residual={mid_hp:.2f}, chroma_std={chroma_std:.2f})."
             )
         else:
-            sensor_noise_score = 32
+            sensor_noise_score = 24 if has_healthy_natural_entropy else 32
 
-        if stats["clip_ratio"] > 0.14 and not has_camera:
+        if stats["clip_ratio"] > 0.14 and not has_camera and not looks_like_real_compressed_photo:
             sensor_noise_score = min(100, sensor_noise_score + 10)
             breakdown.append("High tonal highlight/shadow clipping detected (synthetic HDR lighting).")
-        if stats["oversaturated_ratio"] > 0.18 and not has_camera:
+        if stats["oversaturated_ratio"] > 0.18 and not has_camera and not looks_like_real_compressed_photo:
             sensor_noise_score = min(100, sensor_noise_score + 8)
             breakdown.append("Hyper-saturated RGB peak distribution consistent with synthetic rendering.")
 
@@ -1110,34 +1239,39 @@ class DeepfakeGuardAgent:
                 breakdown.append(
                     f"ELA compression mismatch detected across regions (spike={ela_spike:.2f}x) — possible splicing or inpainting."
                 )
-            elif ela_spike >= 2.1 and ela_cv >= 0.55 and not has_camera:
-                ela_anomaly_score = 48
+            elif ela_spike >= 2.1 and ela_cv >= 0.55 and not has_camera and not looks_like_real_compressed_photo:
+                ela_anomaly_score = 44
                 breakdown.append(f"Moderate regional ELA variance ({ela_spike:.2f}x) suggesting localized lighting or edits.")
             else:
-                ela_anomaly_score = 14
+                ela_anomaly_score = 12
         else:
-            ela_anomaly_score = 14
+            ela_anomaly_score = 12
 
-        # --- Sub-score 4: Spectral 2x2 Deconvolution Parity & Diffusion Latent Grid (0-100) ---
+        # --- Sub-score 4: 2D FFT Radial Power Spectrum, Upsampling Peaks & Latent Grid (0-100) ---
         on_diffusion_size = (meta.width, meta.height) in DIFFUSION_SIZES
         on_64_grid = meta.width >= 512 and meta.height >= 512 and meta.width % 64 == 0 and meta.height % 64 == 0
-        checker_asym = stats["checkerboard_asym"]
 
-        spectral_grid_score = 8
+        spectral_grid_score = 6
         if checker_asym >= 0.14 and not has_camera:
             spectral_grid_score += 48
             breakdown.append(
                 f"2x2 high-frequency parity asymmetry ({checker_asym * 100:.1f}%) matching neural upsampling artifacts."
             )
-        elif checker_asym >= 0.08 and not has_camera:
-            spectral_grid_score += 24
+        elif checker_asym >= 0.09 and not has_camera and not looks_like_real_compressed_photo:
+            spectral_grid_score += 22
             breakdown.append(f"Mild 2x2 spectral periodicity detected ({checker_asym * 100:.1f}%).")
 
-        if on_diffusion_size and not has_camera:
+        if fft_upsampling_peak >= 26.0 and not has_camera and not looks_like_real_compressed_photo:
+            spectral_grid_score += 32
+            breakdown.append(
+                f"2D FFT outer radial power spectrum shows periodic upsampling spike ({fft_upsampling_peak:.1f}x mean)."
+            )
+
+        if on_diffusion_size and not has_camera and not looks_like_real_compressed_photo:
             spectral_grid_score += 24
             breakdown.append(f"Exact generative diffusion output dimensions ({meta.width}x{meta.height} px) without camera EXIF.")
-        elif on_64_grid and not has_camera:
-            spectral_grid_score += 14
+        elif on_64_grid and not has_camera and not looks_like_real_compressed_photo:
+            spectral_grid_score += 12
             breakdown.append(f"Dimensions ({meta.width}x{meta.height} px) align to a 64px diffusion latent grid.")
         spectral_grid_score = min(100, spectral_grid_score)
 
@@ -1151,7 +1285,7 @@ class DeepfakeGuardAgent:
                 local_score = int(round(0.80 * primary_signal + 0.20 * secondary_support))
                 if not has_optical_grain and not has_camera and provenance_score >= 24:
                     local_score += 8
-                if edge_ratio >= 0.06 and mid_hp < 1.15 and chroma_std < 0.85:
+                if edge_ratio >= 0.06 and mid_hp < 1.15 and chroma_std < 0.85 and not looks_like_real_compressed_photo:
                     local_score += 10
             else:
                 local_score = int(
@@ -1168,7 +1302,7 @@ class DeepfakeGuardAgent:
         elif filename_ai_hit and not has_camera:
             local_score = max(local_score, 72)
 
-        local_score = max(4, min(99, local_score))
+        local_score = max(5, min(99, local_score))
 
         # --- Multi-Provider Neural Vision Ensemble (Parallel SigLIP+BlurResilientNet, C++ ONNX Deblur-TTA, Gemini, HF) ---
         import concurrent.futures
@@ -1465,6 +1599,23 @@ class DeepfakeGuardAgent:
                     "the surrounding scene retains photographic structure rather than full synthetic generation."
                 )
 
+        # Guard compressed real WhatsApp/mobile JPEGs from mid-confidence ViT compression confusion
+        if (
+            looks_like_real_compressed_photo
+            and local_score <= 22
+            and not meta.ai_metadata_hits
+            and not face_info.get("partial_edit_detected")
+            and (siglip_prob is None or siglip_prob < 72.0)
+            and (onnx_prob is None or onnx_prob < 72.0)
+            and (hf_prob is None or hf_prob < 72.0)
+            and (gem_res is None or gem_res["ai_probability"] < 72.0)
+        ):
+            ai_probability = min(ai_probability, 22)
+            breakdown.insert(
+                0,
+                "Social/WhatsApp JPEG compression calibration applied: 8x8 DCT structure and natural scene entropy outweigh low-confidence neural ambiguity.",
+            )
+
         # Normalize verdict & specialist verdict labels consistently
         verdict: DeepfakeVerdictType
         if ai_probability >= 65:
@@ -1517,6 +1668,10 @@ class DeepfakeGuardAgent:
             spectral_grid_score=spectral_grid_score,
             provenance_score=provenance_score,
             neural_confidence=neural_conf,
+            fft_spectral_energy=round(float(fft_hf_ratio) * 100.0, 2),
+            dct_block_consistency=round(float(dct_block_ratio), 3),
+            texture_entropy=round(float(texture_entropy), 2),
+            noise_residual_mean=round(float(mid_hp), 2),
         )
         face_analysis_obj = DeepfakeFaceAnalysis(
             faces_detected=face_info["faces_detected"],

@@ -144,7 +144,13 @@ export const api = {
       body: JSON.stringify({ identifier, password }),
     }),
   forgotPassword: (identifier: string) =>
-    request<{ message: string; expires_in_minutes: number; dev_reset_code?: string | null }>(
+    request<{
+      message: string;
+      expires_in_minutes: number;
+      demo_code?: string | null;
+      dev_reset_code?: string | null;
+      smtp_configured?: boolean;
+    }>(
       "/api/auth/forgot-password",
       {
         method: "POST",

@@ -6,6 +6,7 @@ import json
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.agents.brand_radar import (
@@ -308,7 +309,7 @@ _auth_logger = logging.getLogger("nexus.auth")
     tags=["Auth"],
 )
 def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
-    """Send 6-digit OTP via Gmail/SMTP when configured, or dev preview fallback in local dev."""
+    """Send 6-digit OTP via Gmail/SMTP when configured, or log & return demo_code fallback."""
     settings = _get_settings()
 
     if payload.identifier.lower() == settings.admin_id.lower():
@@ -324,20 +325,21 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
             detail="Password reset codes are delivered via email/Gmail only. Please enter your registered email address.",
         )
 
-    if not smtp_ready and settings.is_production:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Email OTP delivery is not configured in production.",
-        )
-
-    user = db.query(User).filter(User.identifier == payload.identifier).first()
+    cleaned_id = payload.identifier.strip()
+    user = db.query(User).filter(func.lower(User.identifier) == cleaned_id.lower()).first()
     generic_msg = (
         "If an account exists for this email, a 6-digit verification code has been sent to your Gmail / inbox."
         if smtp_ready
-        else "If an account exists for this email or phone, a 6-digit verification code has been generated."
+        else "SMTP email is not configured on this server. A 6-digit verification code has been generated below (expires in 10 minutes)."
     )
     if not user:
-        return ForgotPasswordResponse(message=generic_msg, expires_in_minutes=15)
+        return ForgotPasswordResponse(
+            message=generic_msg,
+            expires_in_minutes=10,
+            demo_code=None,
+            dev_reset_code=None,
+            smtp_configured=smtp_ready,
+        )
 
     # Invalidate prior unused reset codes for this user
     db.query(PasswordResetCode).filter(
@@ -346,7 +348,7 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
     ).update({"used": True})
 
     code = f"{secrets.randbelow(1_000_000):06d}"
-    expires_at = datetime.now(timezone.utc) + timedelta(minutes=15)
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
     reset_entry = PasswordResetCode(
         user_id=user.id,
         code_hash=hash_salted(f"reset:{user.id}:{code}"),
@@ -364,7 +366,7 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
                 code=code,
                 display_name=user.display_name,
                 settings=settings,
-                expires_minutes=15,
+                expires_minutes=10,
             )
         except Exception as exc:
             _auth_logger.exception("Failed to send password reset email: %s", exc)
@@ -374,12 +376,25 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail="Unable to send verification email right now. Please verify SMTP settings and try again.",
             ) from exc
-        return ForgotPasswordResponse(message=generic_msg, expires_in_minutes=15, dev_reset_code=None)
+        return ForgotPasswordResponse(
+            message=generic_msg,
+            expires_in_minutes=10,
+            demo_code=None,
+            dev_reset_code=None,
+            smtp_configured=True,
+        )
 
+    _auth_logger.info(
+        "Password reset fallback code generated (SMTP disabled) for user_id=%s code=%s (expires 10m)",
+        user.id,
+        code,
+    )
     return ForgotPasswordResponse(
         message=generic_msg,
-        expires_in_minutes=15,
+        expires_in_minutes=10,
+        demo_code=code,
         dev_reset_code=code,
+        smtp_configured=False,
     )
 
 
@@ -399,7 +414,8 @@ def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db))
             detail="Reserved administrator accounts cannot reset passwords through public recovery.",
         )
 
-    user = db.query(User).filter(User.identifier == payload.identifier).first()
+    cleaned_id = payload.identifier.strip()
+    user = db.query(User).filter(func.lower(User.identifier) == cleaned_id.lower()).first()
     if not user:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -442,7 +458,8 @@ def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db))
             detail="Too many invalid attempts. Please request a new reset code.",
         )
 
-    expected_hash = hash_salted(f"reset:{user.id}:{payload.reset_code}")
+    submitted_code = str(payload.reset_code).strip().replace(" ", "")
+    expected_hash = hash_salted(f"reset:{user.id}:{submitted_code}")
     if not hmac.compare_digest(active_code.code_hash, expected_hash):
         active_code.attempts += 1
         if active_code.attempts >= 5:

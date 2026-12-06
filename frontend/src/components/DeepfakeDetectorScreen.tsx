@@ -377,7 +377,13 @@ export function DeepfakeDetectorScreen({ token, initialTab = "image" }: Deepfake
                       ) : (
                         <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                       )}
-                      {result.specialist_verdict ? `${result.specialist_verdict} (${result.verdict})` : result.verdict}
+                      {result.specialist_verdict === "REAL IMAGE"
+                        ? "VERIFIED REAL IMAGE (Likely Real)"
+                        : result.specialist_verdict === "LIKELY AI-EDITED"
+                          ? "LIKELY EDITED / ENHANCED (Suspicious)"
+                          : result.specialist_verdict
+                            ? `${result.specialist_verdict} (${result.verdict})`
+                            : result.verdict}
                     </span>
                   </div>
                 </div>
@@ -431,45 +437,76 @@ export function DeepfakeDetectorScreen({ token, initialTab = "image" }: Deepfake
 
               {/* 4-Signal Forensic Metrics Grid (Advanced Mode Telemetry) */}
               {result.forensic_metrics && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {[
-                    { label: "Sensor Noise", val: result.forensic_metrics.sensor_noise_score },
-                    { label: "ELA Spatial", val: result.forensic_metrics.ela_anomaly_score },
-                    { label: "Spectral Grid", val: result.forensic_metrics.spectral_grid_score },
-                    { label: "Provenance", val: result.forensic_metrics.provenance_score },
-                  ].map((m) => (
-                    <div
-                      key={m.label}
-                      className="rounded-xl bg-slate-50 dark:bg-[#241D18] border border-slate-200 dark:border-[#EAB308]/22 p-2.5 space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between text-[11px] font-bold">
-                        <span className="text-slate-600 dark:text-[#D6CFC7]">{m.label}</span>
-                        <span
-                          className={`font-mono ${
-                            m.val >= 65
-                              ? "text-rose-400"
-                              : m.val >= 35
-                                ? "text-amber-400"
-                                : "text-emerald-400"
-                          }`}
-                        >
-                          {m.val}%
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {[
+                      { label: "Noise Residual Score", val: result.forensic_metrics.sensor_noise_score },
+                      { label: "ELA Consistency", val: result.forensic_metrics.ela_anomaly_score },
+                      { label: "FFT Spectral Score", val: result.forensic_metrics.spectral_grid_score },
+                      { label: "Metadata / C2PA Check", val: result.forensic_metrics.provenance_score },
+                    ].map((m) => (
+                      <div
+                        key={m.label}
+                        className="rounded-xl bg-slate-50 dark:bg-[#241D18] border border-slate-200 dark:border-[#EAB308]/22 p-2.5 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between text-[11px] font-bold gap-1">
+                          <span className="text-slate-600 dark:text-[#D6CFC7] truncate">{m.label}</span>
+                          <span
+                            className={`font-mono shrink-0 ${
+                              m.val >= 65
+                                ? "text-rose-400"
+                                : m.val >= 35
+                                  ? "text-amber-400"
+                                  : "text-emerald-400"
+                            }`}
+                          >
+                            {m.val}%
+                          </span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${
+                              m.val >= 65
+                                ? "bg-rose-500"
+                                : m.val >= 35
+                                  ? "bg-amber-400"
+                                  : "bg-emerald-400"
+                            }`}
+                            style={{ width: `${Math.max(5, m.val)}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {(typeof result.forensic_metrics.texture_entropy === "number" ||
+                    typeof result.forensic_metrics.dct_block_consistency === "number") && (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono">
+                      <div className="rounded-lg bg-slate-50 dark:bg-[#241D18] border border-slate-200 dark:border-[#EAB308]/18 px-2.5 py-1.5">
+                        <span className="block text-[10px] text-zinc-500">Texture Entropy</span>
+                        <span className="font-bold text-slate-900 dark:text-[#FAF7F2]">
+                          {result.forensic_metrics.texture_entropy?.toFixed(2) ?? "—"} bits
                         </span>
                       </div>
-                      <div className="h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${
-                            m.val >= 65
-                              ? "bg-rose-500"
-                              : m.val >= 35
-                                ? "bg-amber-400"
-                                : "bg-emerald-400"
-                          }`}
-                          style={{ width: `${Math.max(5, m.val)}%` }}
-                        />
+                      <div className="rounded-lg bg-slate-50 dark:bg-[#241D18] border border-slate-200 dark:border-[#EAB308]/18 px-2.5 py-1.5">
+                        <span className="block text-[10px] text-zinc-500">8x8 DCT Grid</span>
+                        <span className="font-bold text-slate-900 dark:text-[#FAF7F2]">
+                          {result.forensic_metrics.dct_block_consistency?.toFixed(2) ?? "—"}x
+                        </span>
+                      </div>
+                      <div className="rounded-lg bg-slate-50 dark:bg-[#241D18] border border-slate-200 dark:border-[#EAB308]/18 px-2.5 py-1.5">
+                        <span className="block text-[10px] text-zinc-500">FFT HF Energy</span>
+                        <span className="font-bold text-slate-900 dark:text-[#FAF7F2]">
+                          {result.forensic_metrics.fft_spectral_energy?.toFixed(2) ?? "—"}%
+                        </span>
+                      </div>
+                      <div className="rounded-lg bg-slate-50 dark:bg-[#241D18] border border-slate-200 dark:border-[#EAB308]/18 px-2.5 py-1.5">
+                        <span className="block text-[10px] text-zinc-500">Residual Mean</span>
+                        <span className="font-bold text-slate-900 dark:text-[#FAF7F2]">
+                          {result.forensic_metrics.noise_residual_mean?.toFixed(2) ?? "—"}
+                        </span>
                       </div>
                     </div>
-                  ))}
+                  )}
                 </div>
               )}
 

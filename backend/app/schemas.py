@@ -84,8 +84,10 @@ class ForgotPasswordRequest(BaseModel):
 
 class ForgotPasswordResponse(BaseModel):
     message: str
-    expires_in_minutes: int = 15
+    expires_in_minutes: int = 10
+    demo_code: str | None = None
     dev_reset_code: str | None = None
+    smtp_configured: bool = False
 
 
 class ResetPasswordRequest(BaseModel):
@@ -98,10 +100,10 @@ class ResetPasswordRequest(BaseModel):
     def normalize_reset_identifier(cls, v: str) -> str:
         return _normalize_login_identifier(v)
 
-    @field_validator("reset_code")
+    @field_validator("reset_code", mode="before")
     @classmethod
-    def validate_reset_code(cls, v: str) -> str:
-        cleaned = sanitize_text(v, 16).replace(" ", "")
+    def validate_reset_code(cls, v: Any) -> str:
+        cleaned = sanitize_text(str(v), 16).strip().replace(" ", "")
         if not re.match(r"^\d{6}$", cleaned):
             raise ValueError("Reset code must be a 6-digit number.")
         return cleaned
@@ -526,6 +528,10 @@ class DeepfakeForensicMetrics(BaseModel):
     spectral_grid_score: int = Field(ge=0, le=100, default=0)
     provenance_score: int = Field(ge=0, le=100, default=0)
     neural_confidence: float | None = None
+    fft_spectral_energy: float | None = None
+    dct_block_consistency: float | None = None
+    texture_entropy: float | None = None
+    noise_residual_mean: float | None = None
 
 
 class DeepfakeFaceAnalysis(BaseModel):

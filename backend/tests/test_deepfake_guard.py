@@ -546,3 +546,39 @@ def test_deepfake_endpoint_auth_and_validation(client):
     assert body["scan_mode"] == "advanced"
     assert body["forensic_metrics"] is not None
     assert body["scan_id"] is not None
+
+
+def test_whatsapp_compressed_real_group_photo_stays_real():
+    """WhatsApp/social-compressed real photo (~Q72 JPEG, no EXIF, multi-texture scene) must score <= 22% REAL IMAGE."""
+    import numpy as np
+
+    rng = np.random.default_rng(123)
+    h, w = 960, 1280
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    # Natural multi-tone textured indoor/group photo gradient + clothing/background variation + camera shot noise
+    base_r = 95 + 55 * np.sin(xx / 95.0) + 25 * np.cos(yy / 70.0)
+    base_g = 88 + 45 * np.cos(xx / 110.0) + 30 * np.sin(yy / 85.0)
+    base_b = 80 + 40 * np.sin((xx + yy) / 120.0)
+    noise = rng.normal(0.0, 5.5, size=(h, w, 3)).astype(np.float32)
+    arr = np.clip(np.stack([base_r, base_g, base_b], axis=-1) + noise, 0, 255).astype(np.uint8)
+    img = Image.fromarray(arr, mode="RGB")
+    draw = ImageDraw.Draw(img)
+    # Realistic object edges (tables, clothes, frames) compressed with 4:2:0 Q72 (WhatsApp style, zero EXIF)
+    draw.rectangle([200, 180, 520, 760], outline=(35, 32, 30), width=4)
+    draw.rectangle([680, 220, 1020, 740], outline=(210, 195, 170), width=4)
+
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=72, subsampling=2)
+
+    agent = DeepfakeGuardAgent()
+    res = agent.analyze_image(
+        image_bytes=buf.getvalue(),
+        mime_type="image/jpeg",
+        filename="WhatsApp Image 2026-12-06 at 09.10.22.jpeg",
+    )
+    assert res.verdict == "Likely Real"
+    assert res.specialist_verdict == "REAL IMAGE"
+    assert 5 <= res.ai_probability <= 22
+    assert res.forensic_metrics is not None
+    assert res.forensic_metrics.texture_entropy is not None
+    assert res.forensic_metrics.texture_entropy >= 3.0

@@ -10,11 +10,15 @@ from app.config import Settings
 logger = logging.getLogger("nexus.email")
 
 
+def _effective_smtp_user(settings: Settings) -> str:
+    return (settings.smtp_username or settings.smtp_user or "").strip()
+
+
 def is_smtp_configured(settings: Settings) -> bool:
-    """Return True only when SMTP host, username, and password are configured."""
+    """Return True only when SMTP host, username (SMTP_USER/SMTP_USERNAME), and password are configured."""
     return bool(
         settings.smtp_host.strip()
-        and settings.smtp_username.strip()
+        and _effective_smtp_user(settings)
         and settings.smtp_password.strip()
     )
 
@@ -24,10 +28,11 @@ def send_password_reset_email(
     code: str,
     display_name: str,
     settings: Settings,
-    expires_minutes: int = 15,
+    expires_minutes: int = 10,
 ) -> None:
     """Send a 6-digit password reset verification code to the user's email inbox."""
-    sender_email = (settings.smtp_from_email or settings.smtp_username).strip()
+    username = _effective_smtp_user(settings)
+    sender_email = (settings.smtp_from_email or username).strip()
     sender_name = settings.smtp_from_name.strip() or "Nexus Scam Shield Security"
     # Google App Passwords are often copied with spaces ("abcd efgh ijkl mnop")
     smtp_secret = settings.smtp_password.replace(" ", "").strip()
@@ -69,7 +74,6 @@ def send_password_reset_email(
 
     host = settings.smtp_host.strip()
     port = int(settings.smtp_port)
-    username = settings.smtp_username.strip()
 
     if port == 465:
         with smtplib.SMTP_SSL(host, port, timeout=12) as server:

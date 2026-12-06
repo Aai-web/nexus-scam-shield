@@ -134,9 +134,10 @@ export function AuthPage({
       setLoading(true);
       try {
         const res = await api.forgotPassword(cleanedId);
+        const fallbackCode = res.demo_code ?? res.dev_reset_code ?? null;
         setInfoMessage(res.message);
-        setDevResetCode(res.dev_reset_code ?? null);
-        setResetCode("");
+        setDevResetCode(fallbackCode);
+        setResetCode(fallbackCode ?? "");
         setNewPassword("");
         setConfirmNewPassword("");
         setMode("reset");
@@ -253,8 +254,8 @@ export function AuthPage({
                 <p>{infoMessage}</p>
                 {devResetCode && (
                   <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                    <span className="font-mono text-[11px] bg-[#0F0C0A] border border-[#10B981]/30 px-2 py-0.5 rounded text-emerald-300">
-                      Verification Code: {devResetCode}
+                    <span className="font-mono text-[11px] bg-[#0F0C0A] border border-[#EAB308]/35 px-2 py-0.5 rounded text-[#FDE68A]">
+                      Demo / Fallback Code: {devResetCode}
                     </span>
                     <button
                       type="button"

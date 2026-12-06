@@ -309,6 +309,10 @@ export interface DeepfakeForensicMetrics {
   spectral_grid_score: number;
   provenance_score: number;
   neural_confidence: number | null;
+  fft_spectral_energy?: number | null;
+  dct_block_consistency?: number | null;
+  texture_entropy?: number | null;
+  noise_residual_mean?: number | null;
 }
 
 export interface DeepfakeFaceAnalysis {

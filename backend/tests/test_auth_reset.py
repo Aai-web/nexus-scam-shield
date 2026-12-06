@@ -143,7 +143,7 @@ def test_reset_password_wrong_code_locks_after_five_attempts(client):
     assert blocked.status_code in (400, 429)
 
 
-def test_forgot_password_blocks_reserved_admin_and_prod_without_smtp(client, monkeypatch):
+def test_forgot_password_blocks_reserved_admin_and_uses_demo_code_fallback_in_prod_without_smtp(client, monkeypatch):
     settings = get_settings()
     resp = client.post(
         "/api/auth/forgot-password",
@@ -151,6 +151,7 @@ def test_forgot_password_blocks_reserved_admin_and_prod_without_smtp(client, mon
     )
     assert resp.status_code == 403
 
+    _register(client, "prod.fallback@example.com", "OldPass123!")
     prod_settings = Settings(
         environment="production",
         jwt_secret="x" * 40,
@@ -161,6 +162,23 @@ def test_forgot_password_blocks_reserved_admin_and_prod_without_smtp(client, mon
     monkeypatch.setattr("app.api.routes._get_settings", lambda: prod_settings)
     prod_resp = client.post(
         "/api/auth/forgot-password",
-        json={"identifier": "someone@gmail.com"},
+        json={"identifier": "prod.fallback@example.com"},
     )
-    assert prod_resp.status_code == 503
+    assert prod_resp.status_code == 200, prod_resp.text
+    prod_body = prod_resp.json()
+    assert prod_body["smtp_configured"] is False
+    assert prod_body["expires_in_minutes"] == 10
+    demo_code = prod_body["demo_code"]
+    assert demo_code and len(demo_code) == 6 and demo_code.isdigit()
+
+    # Also verifies SMTP_USER alias works cleanly and reset accepts int/str cleanly
+    reset_ok = client.post(
+        "/api/auth/reset-password",
+        json={
+            "identifier": "prod.fallback@example.com",
+            "reset_code": int(demo_code),
+            "new_password": "ResetProdPass99!",
+        },
+    )
+    assert reset_ok.status_code == 200, reset_ok.text
+    assert reset_ok.json()["access_token"]
